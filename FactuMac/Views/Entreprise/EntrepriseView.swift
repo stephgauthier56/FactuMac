@@ -51,7 +51,10 @@ private struct EntrepriseFormulaire: View {
                         .foregroundStyle(.red)
                 }
                 TextField("Code APE", text: $entreprise.codeAPE)
-                LabeledContent("Régime", value: "Micro-entreprise, BIC prestations de services")
+                LabeledContent("Régime", value: Entreprise.regimeFiscal)
+                Picker("Déclaration URSSAF", selection: $entreprise.periodiciteURSSAF) {
+                    ForEach(PeriodiciteURSSAF.allCases) { Text($0.libelle).tag($0) }
+                }
             }
 
             Section("Coordonnées") {

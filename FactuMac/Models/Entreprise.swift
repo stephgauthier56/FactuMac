@@ -19,6 +19,10 @@ final class Entreprise {
     var telephone: String = ""
     var siteWeb: String = ""
 
+    /// Périodicité de la déclaration de chiffre d'affaires à l'URSSAF.
+    /// Stockée en texte (valeur brute de `PeriodiciteURSSAF`).
+    var periodiciteURSSAFBrute: String = PeriodiciteURSSAF.mensuelle.rawValue
+
     var iban: String = ""
     var bic: String = ""
 
@@ -38,5 +42,27 @@ final class Entreprise {
         return base + " EI"
     }
 
+    var periodiciteURSSAF: PeriodiciteURSSAF {
+        get { PeriodiciteURSSAF(rawValue: periodiciteURSSAFBrute) ?? .mensuelle }
+        set { periodiciteURSSAFBrute = newValue.rawValue }
+    }
+
+    /// Régime fiscal : micro-entreprise en BNC (bénéfices non commerciaux).
+    static let regimeFiscal = "Micro-entreprise, BNC (prestations de services)"
+
     var siren: String { String(IdentifiantsEntreprise.chiffres(siret).prefix(9)) }
+}
+
+/// Rythme de déclaration du chiffre d'affaires à l'URSSAF.
+enum PeriodiciteURSSAF: String, CaseIterable, Identifiable {
+    case mensuelle
+    case trimestrielle
+
+    var id: String { rawValue }
+    var libelle: String {
+        switch self {
+        case .mensuelle: "Mensuelle"
+        case .trimestrielle: "Trimestrielle"
+        }
+    }
 }
