@@ -1,5 +1,5 @@
 ---
-title: "FactuMac 0.4.0 — Notice d'utilisation"
+title: "FactuMac 0.5.0 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
 date: "Version préliminaire, décembre 2026"
 lang: fr
@@ -11,13 +11,13 @@ FactuMac est une application macOS de facturation pour une micro-entreprise en p
 
 Toutes les données restent sur votre Mac. Aucune connexion n'est nécessaire, sauf pour rechercher une entreprise par son SIRET (annuaire public des entreprises, sans compte ni clé).
 
-La version 0.4.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
+La version 0.5.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
 
 # Installation
 
 **Configuration requise :** macOS 15 (Sequoia) ou plus récent, Mac Apple Silicon ou Intel.
 
-1. Ouvrez le fichier `FactuMac-0.4.0.dmg`.
+1. Ouvrez le fichier `FactuMac-0.5.0.dmg`.
 2. Glissez **FactuMac** sur le dossier **Applications**.
 3. Éjectez le disque FactuMac.
 
@@ -177,6 +177,13 @@ Les dates limites : le dernier jour du mois suivant en mensuel ; 30 avril, 31 ju
 
 Les montants calculés sont des estimations : le montant qui fait foi est celui de votre espace URSSAF.
 
+# Mises à jour
+
+FactuMac recherche lui-même les nouvelles versions une fois par jour. Quand une version est disponible, une fenêtre présente ses nouveautés et propose de l'installer : FactuMac la télécharge, vérifie sa signature, la remplace et redémarre. Vos bases ne sont pas touchées.
+
+- **FactuMac › Rechercher les mises à jour…** lance une recherche immédiate.
+- **FactuMac › Réglages… (⌘,)** permet de désactiver la recherche automatique et de choisir si les **pré-versions** sont proposées. Pour le moment, elles le sont par défaut.
+
 # Plusieurs bases de données
 
 FactuMac peut tenir plusieurs bases indépendantes : chacune a ses propres réglages d'entreprise, clients, catalogue, devis, factures, paiements et déclarations. Votre base existante s'appelle **Principale**.
@@ -196,7 +203,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.4.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.5.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
 - **Registre des achats :** pas encore disponible. Tenez-le à part en attendant.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).

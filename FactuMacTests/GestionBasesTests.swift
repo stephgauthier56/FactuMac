@@ -47,6 +47,19 @@ struct GestionBasesTests {
         #expect(Color(hex: "zzz") == nil)
     }
 
+    @Test func lesObjetsDeLAncienneBaseRestentLisiblesApresLeChangement() throws {
+        let g = try GestionBases(dossier: dossier, preferences: preferences)
+        let e = Entreprise.courante(g.conteneur.mainContext)
+        e.nom = "Avant"
+        try g.conteneur.mainContext.save()
+        let autre = try g.creer(nom: "Autre")
+        try g.ouvrir(autre)
+        // Une vue de l'ancienne base peut encore lire son objet pendant la reconstruction.
+        #expect(e.nom == "Avant")
+        try g.ouvrir(g.bases[0])
+        #expect(Entreprise.courante(g.conteneur.mainContext).nom == "Avant")
+    }
+
     @Test func laBaseOuverteEstMemorisee() throws {
         let g = try GestionBases(dossier: dossier, preferences: preferences)
         let autre = try g.creer(nom: "Seconde")
