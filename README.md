@@ -17,3 +17,15 @@ en prestations de services (BIC), franchise en base de TVA.
 - Xcode 16 ou plus récent
 
 Ouvrir `FactuMac.xcodeproj` puis lancer avec ⌘R.
+Lancer les tests avec ⌘U.
+
+La signature est en « Sign to Run Locally » : aucune équipe de développement n'est nécessaire pour
+un usage personnel. Les données sont stockées localement avec SwiftData (dans le conteneur de l'app).
+
+## Organisation du code
+
+- `FactuMac/Models` : modèles SwiftData (`Entreprise`, `Client`).
+- `FactuMac/Services` : validation SIRET/SIREN/TVA et client de l'API
+  [recherche-entreprises.api.gouv.fr](https://recherche-entreprises.api.gouv.fr) (gratuite, sans clé).
+- `FactuMac/Views` : écrans SwiftUI.
+- `FactuMacTests` : tests (Swift Testing).
