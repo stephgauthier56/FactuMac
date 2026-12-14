@@ -10,6 +10,7 @@ struct LignesEditeur: View {
     let deplacer: (Ligne, Int) -> Void
 
     @State private var mandats = false
+    @Query(sort: \Article.reference) private var articles: [Article]
 
     var body: some View {
         Section {
@@ -18,7 +19,7 @@ struct LignesEditeur: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(Array(lignes.enumerated()), id: \.element.id) { index, ligne in
-                LigneLigne(ligne: ligne, client: client,
+                LigneLigne(ligne: ligne, client: client, articles: articles,
                            peutMonter: index > 0, peutDescendre: index < lignes.count - 1,
                            supprimer: { supprimer(ligne) },
                            deplacer: { deplacer(ligne, $0) })
@@ -54,10 +55,13 @@ struct LignesEditeur: View {
 private struct LigneLigne: View {
     @Bindable var ligne: Ligne
     let client: Client?
+    let articles: [Article]
     let peutMonter: Bool
     let peutDescendre: Bool
     let supprimer: () -> Void
     let deplacer: (Int) -> Void
+
+    @State private var versCatalogue: EditionArticle?
 
     private var mandatsClient: [MandatDebours] {
         (client?.mandats ?? []).sorted { $0.dateSignature > $1.dateSignature }
@@ -71,28 +75,43 @@ private struct LigneLigne: View {
                 }
                 .labelsHidden()
                 .frame(width: 140)
-                TextField("Désignation", text: $ligne.designation, prompt: Text("Désignation"))
+                TextField("Référence", text: $ligne.referenceArticle, prompt: Text("Réf."))
                     .labelsHidden()
-                if ligne.type != .debours {
-                    TextField("Qté", value: $ligne.quantite, format: .number)
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 55)
-                    TextField("Unité", text: $ligne.unite, prompt: Text("unité"))
-                        .labelsHidden()
-                        .frame(width: 55)
-                }
-                TextField("Prix", value: $ligne.prixUnitaire, format: Montant.style)
+                    .multilineTextAlignment(.leading)
+                    .monospaced()
+                    .frame(width: 90)
+                    .textInputSuggestions {
+                        ForEach(Catalogue.suggestions(ligne.referenceArticle, parmi: articles)) { a in
+                            SuggestionArticle(article: a).textInputCompletion(a.reference)
+                        }
+                    }
+                    .onChange(of: ligne.referenceArticle) { _, texte in
+                        if let a = Catalogue.exact(texte, parmi: articles), Catalogue.normaliser(texte) == Catalogue.normaliser(a.reference) {
+                            ligne.appliquer(a)
+                        }
+                    }
+                    .help("Référence catalogue : tapez quelques lettres pour retrouver un article")
+                TextField("Désignation", text: $ligne.designation, prompt: Text("Désignation, ou recherche dans le catalogue"))
                     .labelsHidden()
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 95)
-                    .help(ligne.type == .debours ? "Montant exact de la facture du fournisseur" : "Prix unitaire HT")
-                Text(Montant.texte(ligne.montant))
-                    .monospacedDigit()
-                    .frame(width: 95, alignment: .trailing)
+                    .multilineTextAlignment(.leading)
+                    .textInputSuggestions {
+                        if ligne.referenceArticle.isEmpty {
+                            ForEach(Catalogue.suggestions(ligne.designation, parmi: articles)) { a in
+                                SuggestionArticle(article: a).textInputCompletion(a.designation)
+                            }
+                        }
+                    }
+                    .onChange(of: ligne.designation) { _, texte in
+                        if let a = Catalogue.exact(texte, parmi: articles), ligne.referenceArticle != a.reference {
+                            ligne.appliquer(a)
+                        }
+                    }
                 Menu {
                     Button("Monter") { deplacer(-1) }.disabled(!peutMonter)
                     Button("Descendre") { deplacer(1) }.disabled(!peutDescendre)
+                    Divider()
+                    Button("Enregistrer dans le catalogue…") { versCatalogue = EditionArticle(article: nil, ligne: ligne) }
+                        .disabled(ligne.designation.isEmpty || articles.contains { $0.reference == ligne.referenceArticle })
                     Divider()
                     Button("Supprimer la ligne", role: .destructive, action: supprimer)
                 } label: {
@@ -101,34 +120,86 @@ private struct LigneLigne: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
             }
+
+            HStack(spacing: 8) {
+                if ligne.type == .debours {
+                    TextField("Fournisseur", text: $ligne.fournisseur, prompt: Text("Fournisseur"))
+                        .labelsHidden().multilineTextAlignment(.leading)
+                    TextField("N° facture fournisseur", text: $ligne.referenceFournisseur, prompt: Text("N° de sa facture"))
+                        .labelsHidden().multilineTextAlignment(.leading)
+                    champ("Montant") {
+                        TextField("Montant", value: $ligne.prixUnitaire, format: Montant.style)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 95)
+                            .help("Montant exact de la facture du fournisseur")
+                    }
+                } else {
+                    champ("Qté") {
+                        TextField("Qté", value: $ligne.quantite, format: .number)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 55)
+                    }
+                    TextField("Unité", text: $ligne.unite, prompt: Text("unité"))
+                        .labelsHidden()
+                    .multilineTextAlignment(.leading)
+                        .frame(width: 70)
+                    champ("Prix HT") {
+                        TextField("Prix", value: $ligne.prixUnitaire, format: Montant.style)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 95)
+                    }
+                    champ("Remise") {
+                        TextField("Remise", value: $ligne.remise, format: Montant.style)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 85)
+                    }
+                    .opacity(ligne.remise == 0 ? 0.6 : 1)
+                }
+                Spacer(minLength: 8)
+                Text(Montant.texte(ligne.montant))
+                    .monospacedDigit()
+                    .fontWeight(.semibold)
+            }
+            .font(.callout)
+            .padding(.leading, 148)
+
             if ligne.type == .debours {
                 HStack(spacing: 8) {
-                    TextField("Fournisseur", text: $ligne.fournisseur, prompt: Text("Fournisseur"))
-                    TextField("N° facture fournisseur", text: $ligne.referenceFournisseur, prompt: Text("N° de sa facture"))
                     Picker("Mandat", selection: $ligne.mandat) {
                         Text("Aucun mandat").tag(MandatDebours?.none)
                         ForEach(mandatsClient) { Text($0.libelle).tag(MandatDebours?.some($0)) }
                     }
-                    .frame(maxWidth: 260)
+                    .frame(maxWidth: 300)
                     Toggle("Facture au nom du client", isOn: $ligne.justificatifAuNomDuClient)
                 }
                 .font(.callout)
                 .padding(.leading, 148)
-            } else {
-                HStack(spacing: 8) {
-                    Text("Remise")
-                        .foregroundStyle(.secondary)
-                    TextField("Remise", value: $ligne.remise, format: Montant.style)
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 95)
-                }
-                .font(.callout)
-                .padding(.leading, 148)
-                .opacity(ligne.remise == 0 ? 0.6 : 1)
             }
         }
         .padding(.vertical, 2)
+        .sheet(item: $versCatalogue) { e in
+            ArticleFormView(article: nil, ligne: e.ligne)
+        }
+    }
+}
+
+private extension LigneLigne {
+    func champ<C: View>(_ libelle: String, @ViewBuilder contenu: () -> C) -> some View {
+        HStack(spacing: 4) {
+            Text(libelle).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+            contenu().labelsHidden()
+        }
+    }
+}
+
+/// Une proposition d'article dans l'autocomplétion.
+private struct SuggestionArticle: View {
+    let article: Article
+
+    var body: some View {
+        Text("\(Text(article.reference).monospaced().foregroundStyle(.secondary))  \(article.designation)  \(Text(Montant.texte(article.prixUnitaire)).foregroundStyle(.secondary))")
+            .lineLimit(1)
+            .fixedSize()
     }
 }
 

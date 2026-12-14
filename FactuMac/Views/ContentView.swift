@@ -1,13 +1,14 @@
 import SwiftUI
 
 enum Rubrique: String, CaseIterable, Identifiable, Hashable {
-    case clients, devis, factures, paiements, livreRecettes, urssaf, entreprise
+    case clients, catalogue, devis, factures, paiements, livreRecettes, urssaf, entreprise
 
     var id: Self { self }
 
     var titre: String {
         switch self {
         case .clients: "Clients"
+        case .catalogue: "Catalogue"
         case .devis: "Devis"
         case .factures: "Factures"
         case .paiements: "Paiements"
@@ -20,6 +21,7 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
     var symbole: String {
         switch self {
         case .clients: "person.2"
+        case .catalogue: "shippingbox"
         case .devis: "doc.text"
         case .factures: "doc.richtext"
         case .paiements: "eurosign.circle"
@@ -57,7 +59,7 @@ struct ContentView: View {
         NavigationSplitView {
             List(selection: $navigation.rubrique) {
                 Section("Ventes") {
-                    ForEach([Rubrique.clients, .devis, .factures]) { ligne($0) }
+                    ForEach([Rubrique.clients, .catalogue, .devis, .factures]) { ligne($0) }
                 }
                 Section("Suivi") {
                     ForEach([Rubrique.paiements, .livreRecettes, .urssaf]) { ligne($0) }
@@ -78,6 +80,8 @@ struct ContentView: View {
             switch navigation.rubrique {
             case .clients?:
                 ClientsView()
+            case .catalogue?:
+                CatalogueView()
             case .devis?:
                 DevisListeView()
             case .factures?:

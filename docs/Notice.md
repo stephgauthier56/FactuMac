@@ -53,6 +53,16 @@ Rubrique **Clients**, bouton **+** (ou ⌘N).
 
 Un client qui a des devis ou des factures ne peut plus être supprimé.
 
+# Catalogue
+
+Rubrique **Catalogue** : vos prestations et frais habituels, chacun avec une **référence unique** (par exemple SITE-VIT ou RS-MOIS), une désignation, un type, une unité et un prix.
+
+- **Nouvel article** (⌘N) propose une référence libre (PRE-001, FRA-001, DEB-001…) que vous pouvez remplacer. Deux articles ne peuvent pas avoir la même référence, majuscules et minuscules confondues.
+- Pendant la saisie d'une ligne de devis ou de facture, tapez quelques lettres dans **Réf.** ou dans **Désignation** : les articles correspondants sont proposés. Choisissez-en un (flèche bas puis Entrée) pour remplir la désignation, le type, l'unité et le prix. Tout reste modifiable sur la ligne.
+- Le menu **⋯** d'une ligne propose **Enregistrer dans le catalogue…** pour créer un article à partir d'une ligne saisie à la main.
+- La référence de l'article est imprimée sous la désignation sur les devis et factures.
+- Modifier un article ne change pas les documents déjà saisis. Pour ne plus proposer un article sans le supprimer, **archivez-le** (clic droit).
+
 # Devis
 
 Rubrique **Devis**, bouton **+**.

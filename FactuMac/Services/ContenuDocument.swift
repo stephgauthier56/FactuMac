@@ -48,7 +48,8 @@ struct ContenuDocument {
                     .filter { !$0.isEmpty }.joined(separator: ", ")
                 d.append(LigneImprimee(designation: l.designation, detail: detail, montant: Montant.texte(l.montant)))
             } else {
-                var detail = l.type == .frais ? "Frais refacturés" : ""
+                var detail = l.referenceArticle.isEmpty ? "" : "Réf. \(l.referenceArticle)"
+                if l.type == .frais { detail += (detail.isEmpty ? "" : " · ") + "Frais refacturés" }
                 if l.remise != 0 { detail += (detail.isEmpty ? "" : " · ") + "Remise \(Montant.texte(l.remise))" }
                 let q = quantite(l.quantite) + (l.unite.isEmpty ? "" : " \(l.unite)")
                 p.append(LigneImprimee(designation: l.designation, detail: detail, quantite: q,
