@@ -47,6 +47,12 @@ final class Facture {
     var devis: Devis?
     @Relationship(deleteRule: .cascade, inverse: \Ligne.facture)
     var lignes: [Ligne] = []
+    @Relationship(deleteRule: .deny, inverse: \Paiement.facture)
+    var paiements: [Paiement] = []
+    /// Pour un avoir : la facture corrigée.
+    var factureOrigine: Facture?
+    @Relationship(deleteRule: .nullify, inverse: \Facture.factureOrigine)
+    var avoirs: [Facture] = []
 
     var emetteurFige: Data?
     var clientFige: Data?

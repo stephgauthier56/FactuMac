@@ -195,6 +195,7 @@ enum Conversion {
         a.delaiPaiementJours = 0
         a.debutPrestation = facture.debutPrestation
         a.finPrestation = facture.finPrestation
+        a.factureOrigine = facture
         a.referenceOrigine = "\(facture.numero ?? "") du \(ContenuDocument.date(facture.dateEmission))"
         if facture.type == .solde {
             // Un avoir sur solde porte sur le reste facturé, pas sur les acomptes déjà facturés.

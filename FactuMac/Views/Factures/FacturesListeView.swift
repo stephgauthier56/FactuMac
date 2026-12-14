@@ -15,6 +15,7 @@ struct FacturesListeView: View {
     @State private var recherche = ""
     @State private var filtre: Filtre = .toutes
     @State private var aSupprimer: [Facture] = []
+    @State private var saisie: Facture?
 
     private var filtrees: [Facture] {
         let t = recherche.trimmingCharacters(in: .whitespaces)
@@ -74,6 +75,10 @@ struct FacturesListeView: View {
                             .monospacedDigit()
                     }
                     .width(ideal: 100)
+                    TableColumn("Règlement") { f in
+                        if f.estEmise { BadgeReglement(statut: f.statutReglement()) }
+                    }
+                    .width(ideal: 130)
                     TableColumn("Échéance") { f in
                         if f.estEmise && f.type != .avoir {
                             Text(f.dateEcheance, format: .dateTime.day().month().year())
@@ -86,6 +91,9 @@ struct FacturesListeView: View {
                 if let f = unique(ids) {
                     Button("Ouvrir") { navigation.factureOuverte = f }
                     Button("Dupliquer") { navigation.factureOuverte = Conversion.dupliquer(f, contexte: contexte) }
+                    if f.estEmise && f.resteDu > 0 {
+                        Button("Encaisser…") { saisie = f }
+                    }
                     if f.estEmise && f.type != .avoir {
                         Button("Créer un avoir") { navigation.factureOuverte = Conversion.avoir(depuis: f, contexte: contexte) }
                     }
@@ -125,6 +133,7 @@ struct FacturesListeView: View {
                         .keyboardShortcut("n", modifiers: .command)
                 }
             }
+            .sheet(item: $saisie) { SaisiePaiementView(facture: $0) }
             .navigationDestination(item: $navigation.factureOuverte) { f in
                 FactureDetailView(facture: f)
             }

@@ -139,6 +139,8 @@ private struct FactureEmise: View {
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
     @State private var export = false
+    @State private var saisie = false
+    @State private var aAnnuler: Paiement?
 
     var body: some View {
         HSplitView {
@@ -169,6 +171,34 @@ private struct FactureEmise: View {
                 }
                 .monospacedDigit()
 
+                Section {
+                    if facture.type != .avoir {
+                        LabeledContent("Statut") { BadgeReglement(statut: facture.statutReglement()) }
+                        if facture.montantAvoirs > 0 {
+                            LabeledContent("Avoirs", value: "− " + Montant.texte(facture.montantAvoirs))
+                        }
+                        LabeledContent("Reste dû", value: Montant.texte(facture.resteDu))
+                    }
+                    ForEach(facture.paiements.sorted { ($0.date, $0.dateSaisie) < ($1.date, $1.dateSaisie) }) { p in
+                        LignePaiement(paiement: p)
+                            .contextMenu {
+                                if !p.estAnnule && !p.estAnnulation {
+                                    Button("Annuler cet encaissement…") { aAnnuler = p }
+                                }
+                            }
+                    }
+                    if facture.type == .avoir || facture.resteDu > 0 {
+                        Button(facture.type == .avoir ? "Enregistrer un remboursement…" : "Enregistrer un paiement…") { saisie = true }
+                    }
+                } header: {
+                    Text(facture.type == .avoir ? "Remboursements" : "Paiements")
+                } footer: {
+                    if !facture.paiements.isEmpty {
+                        Text("Clic droit sur un encaissement pour l'annuler : une écriture inverse est ajoutée au livre de recettes.")
+                    }
+                }
+                .monospacedDigit()
+
                 if let devis = facture.devis {
                     Section("Devis") {
                         Button("Ouvrir le devis \(devis.numero ?? "")") { navigation.ouvrir(devis) }
@@ -195,5 +225,16 @@ private struct FactureEmise: View {
         .navigationTitle("\(facture.type.libelle) \(facture.numero ?? "")")
         .fileExporter(isPresented: $export, document: FichierPDF(donnees: facture.pdf ?? Data()), contentType: .pdf,
                       defaultFilename: ContenuDocument(facture: facture, entreprise: .courante(contexte)).nomFichier) { _ in }
+        .sheet(isPresented: $saisie) { SaisiePaiementView(facture: facture) }
+        .confirmationDialog("Annuler cet encaissement ?", isPresented: Binding(
+            get: { aAnnuler != nil }, set: { if !$0 { aAnnuler = nil } }
+        ), titleVisibility: .visible) {
+            Button("Ajouter l'écriture d'annulation", role: .destructive) {
+                if let p = aAnnuler { try? Encaissement.annuler(p, contexte: contexte) }
+                aAnnuler = nil
+            }
+        } message: {
+            Text("L'encaissement reste au livre de recettes ; une écriture de même montant, en négatif, datée d'aujourd'hui, l'annule.")
+        }
     }
 }

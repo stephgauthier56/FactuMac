@@ -23,6 +23,11 @@ final class Entreprise {
     /// Stockée en texte (valeur brute de `PeriodiciteURSSAF`).
     var periodiciteURSSAFBrute: String = PeriodiciteURSSAF.mensuelle.rawValue
 
+    /// Option pour le versement libératoire de l'impôt sur le revenu.
+    var versementLiberatoire: Bool = false
+    /// Début d'activité : sert au prorata des seuils l'année de création.
+    var dateDebutActivite: Date?
+
     var iban: String = ""
     var bic: String = ""
 
