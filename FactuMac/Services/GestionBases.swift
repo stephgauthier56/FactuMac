@@ -40,6 +40,9 @@ final class GestionBases {
     private(set) var conteneur: ModelContainer
 
     @ObservationIgnored private let dossier: URL
+    /// Conteneurs déjà ouverts, gardés en vie : pendant un changement de base, des vues de
+    /// l'ancienne base peuvent encore lire leurs objets ; libérer leur conteneur ferait planter l'app.
+    @ObservationIgnored private var conteneursOuverts: [UUID: ModelContainer] = [:]
     @ObservationIgnored private let preferences: UserDefaults
     @ObservationIgnored private let schema = Schema(SchemaFactuMac.modeles)
     @ObservationIgnored private var registre: URL { dossier.appending(path: "FactuMac-bases.json") }
@@ -64,6 +67,7 @@ final class GestionBases {
         bases = liste
         courante = choisie
         conteneur = try Self.ouvrirConteneur(choisie, dossier: dossier, schema: schema)
+        conteneursOuverts[choisie.id] = conteneur
         try enregistrerRegistre()
 
         if ouvrirDemo {
@@ -102,7 +106,12 @@ final class GestionBases {
     func ouvrir(_ base: BaseDonnees) throws {
         guard base.id != courante.id else { return }
         try? conteneur.mainContext.save()
-        conteneur = try Self.ouvrirConteneur(base, dossier: dossier, schema: schema)
+        if let deja = conteneursOuverts[base.id] {
+            conteneur = deja
+        } else {
+            conteneur = try Self.ouvrirConteneur(base, dossier: dossier, schema: schema)
+            conteneursOuverts[base.id] = conteneur
+        }
         courante = base
         preferences.set(base.id.uuidString, forKey: "baseCourante")
     }
@@ -150,6 +159,7 @@ final class GestionBases {
     func supprimer(_ base: BaseDonnees) throws {
         guard base.id != courante.id else { throw Erreur.baseOuverte }
         bases.removeAll { $0.id == base.id }
+        conteneursOuverts[base.id] = nil
         try enregistrerRegistre()
         let url = dossier.appending(path: base.fichier)
         for suffixe in ["", "-shm", "-wal"] {
