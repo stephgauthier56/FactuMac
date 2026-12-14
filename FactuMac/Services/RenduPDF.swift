@@ -92,6 +92,17 @@ struct PageDocumentView: View {
     private let filet = Color(white: 0.8)
     private let fond = Color(white: 0.95)
 
+    /// Couleur choisie dans « Mon entreprise » pour les titres et les filets ; sinon noir et gris.
+    private var accent: Color? { Color(hex: contenu.couleur) }
+    private var couleurTitre: Color { accent ?? encre }
+    private var couleurIntertitre: Color { accent ?? gris }
+    private var couleurFilet: Color { accent?.opacity(0.35) ?? filet }
+
+    /// Barre de séparation pleine, affichée seulement quand une couleur est choisie.
+    @ViewBuilder private func barre(_ epaisseur: CGFloat) -> some View {
+        if let accent { accent.frame(height: epaisseur) }
+    }
+
     private var estDernierePage: Bool { page == nombrePages }
 
     var body: some View {
@@ -136,10 +147,13 @@ struct PageDocumentView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
                     Text(contenu.titre.uppercased()).font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(couleurTitre)
                     Text(contenu.estBrouillon ? "Brouillon, sans valeur" : "N° \(contenu.numero)")
                         .font(.system(size: 11, weight: .medium))
                 }
             }
+            .padding(.bottom, accent == nil ? 0 : 6)
+            .overlay(alignment: .bottom) { barre(1.5) }
 
             HStack(alignment: .top, spacing: 24) {
                 Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 3) {
@@ -152,7 +166,7 @@ struct PageDocumentView: View {
                 }
                 Spacer()
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(contenu.zoneAcceptation ? "CLIENT" : "FACTURÉ À").font(.system(size: 8, weight: .semibold)).foregroundStyle(gris)
+                    Text(contenu.zoneAcceptation ? "CLIENT" : "FACTURÉ À").font(.system(size: 8, weight: .semibold)).foregroundStyle(couleurIntertitre)
                     Text(contenu.client.nom).font(.system(size: 11, weight: .semibold))
                     if !contenu.client.complementNom.isEmpty { Text("À l'attention de \(contenu.client.complementNom)") }
                     ForEach(contenu.client.adresse, id: \.self) { Text($0) }
@@ -177,7 +191,10 @@ struct PageDocumentView: View {
             Text(contenu.emetteur.nom).foregroundStyle(gris)
             Spacer()
             Text("\(contenu.titre) \(contenu.estBrouillon ? "(brouillon)" : contenu.numero) – suite").font(.system(size: 10, weight: .medium))
+                .foregroundStyle(couleurTitre)
         }
+        .padding(.bottom, accent == nil ? 0 : 4)
+        .overlay(alignment: .bottom) { barre(1.5) }
     }
 
     // MARK: Lignes
@@ -191,10 +208,11 @@ struct PageDocumentView: View {
                 Text("Montant HT").frame(width: 75, alignment: .trailing)
             }
             .font(.system(size: 8, weight: .semibold))
-            .foregroundStyle(gris)
+            .foregroundStyle(couleurIntertitre)
             .padding(.vertical, 5)
             .padding(.horizontal, 6)
             .background(fond)
+            .overlay(alignment: .bottom) { barre(1) }
 
             ForEach(Array(contenu.prestations[lignes].enumerated()), id: \.offset) { _, ligne in
                 HStack(alignment: .firstTextBaseline) {
@@ -210,7 +228,7 @@ struct PageDocumentView: View {
                 .monospacedDigit()
                 .padding(.vertical, 4)
                 .padding(.horizontal, 6)
-                .overlay(alignment: .bottom) { filet.frame(height: 0.5) }
+                .overlay(alignment: .bottom) { couleurFilet.frame(height: 0.5) }
             }
         }
     }
@@ -222,10 +240,11 @@ struct PageDocumentView: View {
             if !contenu.debours.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("DÉBOURS (art. 267 II 2° du CGI)")
-                        .font(.system(size: 8, weight: .semibold)).foregroundStyle(gris)
+                        .font(.system(size: 8, weight: .semibold)).foregroundStyle(couleurIntertitre)
                         .padding(.vertical, 5).padding(.horizontal, 6)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(fond)
+                        .overlay(alignment: .bottom) { barre(1) }
                     ForEach(Array(contenu.debours.enumerated()), id: \.offset) { _, ligne in
                         HStack(alignment: .firstTextBaseline) {
                             VStack(alignment: .leading, spacing: 1) {
@@ -237,7 +256,7 @@ struct PageDocumentView: View {
                         }
                         .monospacedDigit()
                         .padding(.vertical, 4).padding(.horizontal, 6)
-                        .overlay(alignment: .bottom) { filet.frame(height: 0.5) }
+                        .overlay(alignment: .bottom) { couleurFilet.frame(height: 0.5) }
                     }
                 }
             }
@@ -265,7 +284,7 @@ struct PageDocumentView: View {
 
             if !contenu.iban.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Coordonnées bancaires").font(.system(size: 8, weight: .semibold))
+                    Text("Coordonnées bancaires").font(.system(size: 8, weight: .semibold)).foregroundStyle(couleurTitre)
                     Text("IBAN \(contenu.iban)\(contenu.bic.isEmpty ? "" : "  ·  BIC \(contenu.bic)")").monospaced()
                 }
                 .font(.system(size: 8))
@@ -277,12 +296,12 @@ struct PageDocumentView: View {
 
             if contenu.zoneAcceptation {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Bon pour accord").font(.system(size: 10, weight: .semibold))
+                    Text("Bon pour accord").font(.system(size: 10, weight: .semibold)).foregroundStyle(couleurTitre)
                     Text("Date, nom et signature du client, précédés de la mention « Bon pour accord »").font(.system(size: 8)).foregroundStyle(gris)
                 }
                 .padding(10)
                 .frame(width: 260, height: 80, alignment: .topLeading)
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(filet))
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(accent ?? filet))
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }

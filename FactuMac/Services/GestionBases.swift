@@ -10,6 +10,8 @@ struct BaseDonnees: Codable, Identifiable, Hashable {
     var fichier: String
     var dateCreation: Date
     var estDemo: Bool = false
+    /// Couleur des libellés de la barre latérale (« #RRGGBB ») ; `nil` = couleurs du système.
+    var couleur: String?
 }
 
 /// Registre des bases et base ouverte. Changer de base recrée le conteneur SwiftData.
@@ -133,6 +135,14 @@ final class GestionBases {
         guard let i = bases.firstIndex(where: { $0.id == base.id }) else { return }
         bases[i].nom = n
         if courante.id == base.id { courante.nom = n }
+        try enregistrerRegistre()
+    }
+
+    /// Change la couleur des libellés d'une base (`nil` pour revenir aux couleurs du système).
+    func changerCouleur(_ base: BaseDonnees, en couleur: String?) throws {
+        guard let i = bases.firstIndex(where: { $0.id == base.id }) else { return }
+        bases[i].couleur = couleur
+        if courante.id == base.id { courante.couleur = couleur }
         try enregistrerRegistre()
     }
 

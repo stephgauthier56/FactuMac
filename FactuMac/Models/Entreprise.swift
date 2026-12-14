@@ -44,6 +44,9 @@ final class Entreprise {
     /// Acompte proposé par défaut sur les nouveaux devis, en pourcentage.
     var pourcentageAcompteDefaut: Int = 30
 
+    /// Couleur des titres et des filets sur les documents (« #RRGGBB ») ; vide = noir et gris.
+    var couleurDocuments: String = ""
+
     init() {}
 
     /// Dénomination à faire figurer sur les documents : depuis 2022, le nom de
