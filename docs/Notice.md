@@ -177,6 +177,13 @@ Les dates limites : le dernier jour du mois suivant en mensuel ; 30 avril, 31 ju
 
 Les montants calculés sont des estimations : le montant qui fait foi est celui de votre espace URSSAF.
 
+# Mises à jour
+
+FactuMac recherche lui-même les nouvelles versions une fois par jour. Quand une version est disponible, une fenêtre présente ses nouveautés et propose de l'installer : FactuMac la télécharge, vérifie sa signature, la remplace et redémarre. Vos bases ne sont pas touchées.
+
+- **FactuMac › Rechercher les mises à jour…** lance une recherche immédiate.
+- **FactuMac › Réglages… (⌘,)** permet de désactiver la recherche automatique et de choisir si les **pré-versions** sont proposées. Pour le moment, elles le sont par défaut.
+
 # Plusieurs bases de données
 
 FactuMac peut tenir plusieurs bases indépendantes : chacune a ses propres réglages d'entreprise, clients, catalogue, devis, factures, paiements et déclarations. Votre base existante s'appelle **Principale**.

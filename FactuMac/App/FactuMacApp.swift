@@ -12,6 +12,8 @@ struct FactuMacApp: App {
         }
     }()
 
+    @State private var maj = MiseAJour()
+
     var body: some Scene {
         WindowGroup {
             ContentView()
@@ -21,6 +23,10 @@ struct FactuMacApp: App {
                 .environment(bases)
         }
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Rechercher les mises à jour…") { maj.verifierMaintenant() }
+                    .disabled(!maj.peutVerifier)
+            }
             CommandMenu("Base") {
                 ForEach(bases.bases) { base in
                     Toggle(base.nom, isOn: Binding(
@@ -34,6 +40,10 @@ struct FactuMacApp: App {
                 Divider()
                 Button("Gérer les bases…") { bases.demandeGestion = true }
             }
+        }
+
+        Settings {
+            MiseAJourView().environment(maj)
         }
     }
 
