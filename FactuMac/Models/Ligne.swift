@@ -29,6 +29,8 @@ enum TypeLigne: String, Codable, CaseIterable, Identifiable {
 @Model
 final class Ligne {
     var ordre: Int = 0
+    /// Référence de l'article du catalogue d'où vient la ligne (copiée, pas liée).
+    var referenceArticle: String = ""
     var typeRaw: String = TypeLigne.prestation.rawValue
     var designation: String = ""
     var quantite: Decimal = 1
@@ -65,6 +67,7 @@ final class Ligne {
     /// Copie détachée, pour passer d'un devis à une facture ou d'une facture à un avoir.
     func copie() -> Ligne {
         let l = Ligne(type: type, designation: designation, quantite: quantite, prixUnitaire: prixUnitaire, ordre: ordre)
+        l.referenceArticle = referenceArticle
         l.unite = unite
         l.remise = remise
         l.fournisseur = fournisseur
