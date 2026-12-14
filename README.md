@@ -23,6 +23,18 @@ en prestations de services libérales (BNC), franchise en base de TVA.
   escompte néant, nature des opérations, SIREN du client.
 - Factur-X (PDF/A-3 + XML) est prévu avant l'obligation de septembre 2027 ; le PDF actuel est un PDF simple.
 
+## Règles appliquées (étape 3)
+
+- Paiements par virement, carte bancaire ou Wero (pas de chèque ni d'espèces). Paiements partiels possibles ;
+  statuts dérivés : à payer, partiellement payée, payée, en retard. Les avoirs émis réduisent le reste dû.
+- Un encaissement ne se modifie pas : une erreur se corrige par une écriture d'annulation (contre-passation).
+- La part de débours d'un encaissement est ventilée au prorata et exclue des recettes.
+- Livre de recettes généré à partir des encaissements, par date de réception, totaux mensuels et
+  trimestriels, export CSV (Numbers/Excel) et PDF.
+- URSSAF : périodicité mensuelle (par défaut) ou trimestrielle, CA encaissé hors débours arrondi à l'euro,
+  cotisations BNC, formation professionnelle, versement libératoire en option, échéance au dernier jour
+  du mois suivant, suivi des déclarations faites. Taux et seuils stockés par année et modifiables.
+
 ## Prérequis
 
 - macOS 15 (Sequoia) ou plus récent

@@ -45,21 +45,29 @@ enum RenduPDF {
     }
 
     static func pdf(_ contenu: ContenuDocument) -> Data {
+        let plages = pagination(contenu)
+        let pages = plages.enumerated().map { i, plage in
+            AnyView(PageDocumentView(contenu: contenu, lignes: plage, page: i + 1, nombrePages: plages.count))
+        }
+        return pdf(pages: pages, titre: "\(contenu.titre) \(contenu.numero)", auteur: contenu.emetteur.nom)
+    }
+
+    /// Assemble des pages A4 en un PDF.
+    static func pdf(pages: [AnyView], titre: String, auteur: String) -> Data {
         let donnees = NSMutableData()
         var cadre = CGRect(origin: .zero, size: taillePage)
         let infos: [CFString: Any] = [
-            kCGPDFContextTitle: "\(contenu.titre) \(contenu.numero)",
-            kCGPDFContextAuthor: contenu.emetteur.nom,
+            kCGPDFContextTitle: titre,
+            kCGPDFContextAuthor: auteur,
             kCGPDFContextCreator: "FactuMac",
         ]
         guard let consommateur = CGDataConsumer(data: donnees as CFMutableData),
               let ctx = CGContext(consumer: consommateur, mediaBox: &cadre, infos as CFDictionary) else { return Data() }
-        let pages = pagination(contenu)
-        for (i, plage) in pages.enumerated() {
-            let page = PageDocumentView(contenu: contenu, lignes: plage, page: i + 1, nombrePages: pages.count)
+        for page in pages {
+            let vue = page
                 .frame(width: taillePage.width, height: taillePage.height)
                 .environment(\.colorScheme, .light)
-            let rendu = ImageRenderer(content: page)
+            let rendu = ImageRenderer(content: vue)
             rendu.proposedSize = ProposedViewSize(taillePage)
             rendu.render { _, dessiner in
                 ctx.beginPDFPage(nil)
@@ -257,7 +265,7 @@ struct PageDocumentView: View {
 
             if !contenu.iban.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Règlement par virement").font(.system(size: 8, weight: .semibold))
+                    Text("Coordonnées bancaires").font(.system(size: 8, weight: .semibold))
                     Text("IBAN \(contenu.iban)\(contenu.bic.isEmpty ? "" : "  ·  BIC \(contenu.bic)")").monospaced()
                 }
                 .font(.system(size: 8))

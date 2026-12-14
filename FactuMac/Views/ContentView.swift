@@ -29,7 +29,7 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    var estDisponible: Bool { [.clients, .devis, .factures, .entreprise].contains(self) }
+    var estDisponible: Bool { true }
 }
 
 /// État de navigation partagé, pour ouvrir une facture depuis un devis par exemple.
@@ -82,14 +82,14 @@ struct ContentView: View {
                 DevisListeView()
             case .factures?:
                 FacturesListeView()
+            case .paiements?:
+                PaiementsView()
+            case .livreRecettes?:
+                LivreRecettesView()
+            case .urssaf?:
+                URSSAFView()
             case .entreprise?:
                 EntrepriseView()
-            case let autre?:
-                ContentUnavailableView(
-                    autre.titre,
-                    systemImage: autre.symbole,
-                    description: Text("Cette rubrique arrive dans une prochaine étape.")
-                )
             case nil:
                 ContentUnavailableView("Choisissez une rubrique", systemImage: "sidebar.left")
             }

@@ -148,6 +148,7 @@ struct ContenuDocument {
                 mentions.append("Indemnité forfaitaire pour frais de recouvrement : 40 €.")
             }
             mentions.append("Escompte pour paiement anticipé : néant.")
+            mentions.append("Règlement par virement, carte bancaire ou Wero.")
         }
         if facture.type == .acompte {
             mentions.append("Acompte : il engage définitivement les deux parties et sera déduit de la facture de solde.")
