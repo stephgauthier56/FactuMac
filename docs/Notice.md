@@ -177,9 +177,18 @@ Les dates limites : le dernier jour du mois suivant en mensuel ; 30 avril, 31 ju
 
 Les montants calculés sont des estimations : le montant qui fait foi est celui de votre espace URSSAF.
 
+# Plusieurs bases de données
+
+FactuMac peut tenir plusieurs bases indépendantes : chacune a ses propres réglages d'entreprise, clients, catalogue, devis, factures, paiements et déclarations. Votre base existante s'appelle **Principale**.
+
+- Le **sélecteur de base**, en bas de la barre latérale, et le menu **Base** de la barre des menus montrent la base ouverte et permettent d'en changer instantanément. La dernière base ouverte est rouverte au lancement suivant.
+- **Nouvelle base…** crée une base vide.
+- **Nouvelle base de démonstration** crée une base remplie de données fictives (clients, catalogue, devis, acompte, solde, encaissements) pour essayer l'application sans risque. Une base de démo s'affiche en orange avec une éprouvette.
+- **Gérer les bases…** permet de renommer une base, de l'afficher dans le Finder ou de la supprimer. La base ouverte ne peut pas être supprimée, et la suppression efface définitivement tout son contenu.
+
 # Sauvegarde
 
-Les données sont enregistrées dans le dossier de l'application :
+Les données sont enregistrées dans le dossier de l'application (un fichier par base, plus le registre `FactuMac-bases.json`) :
 
 `~/Library/Containers/fr.factumac.FactuMac/Data/Library/Application Support/`
 
