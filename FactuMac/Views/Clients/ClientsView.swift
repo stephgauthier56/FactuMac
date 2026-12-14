@@ -62,9 +62,12 @@ struct ClientsView: View {
                 Button("Modifier…") { ouvrir(ids) }
             }
             if !ids.isEmpty {
+                let choisis = clients.filter { ids.contains($0.id) }
                 Button("Supprimer…", role: .destructive) {
-                    aSupprimer = clients.filter { ids.contains($0.id) }
+                    aSupprimer = choisis
                 }
+                .disabled(choisis.contains { $0.aDesDocuments })
+                .help("Un client qui a des devis ou des factures ne peut pas être supprimé")
             }
         } primaryAction: { ids in
             ouvrir(ids)
@@ -123,5 +126,5 @@ struct ClientsView: View {
 
 #Preview {
     ClientsView()
-        .modelContainer(for: [Entreprise.self, Client.self], inMemory: true)
+        .modelContainer(for: SchemaFactuMac.modeles, inMemory: true)
 }

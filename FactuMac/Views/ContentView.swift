@@ -29,15 +29,33 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    var estDisponible: Bool { self == .clients || self == .entreprise }
+    var estDisponible: Bool { [.clients, .devis, .factures, .entreprise].contains(self) }
+}
+
+/// État de navigation partagé, pour ouvrir une facture depuis un devis par exemple.
+@Observable
+final class Navigation {
+    var rubrique: Rubrique? = .clients
+    var devisOuvert: Devis?
+    var factureOuverte: Facture?
+
+    func ouvrir(_ facture: Facture) {
+        rubrique = .factures
+        factureOuverte = facture
+    }
+
+    func ouvrir(_ devis: Devis) {
+        rubrique = .devis
+        devisOuvert = devis
+    }
 }
 
 struct ContentView: View {
-    @State private var rubrique: Rubrique? = .clients
+    @State private var navigation = Navigation()
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $rubrique) {
+            List(selection: $navigation.rubrique) {
                 Section("Ventes") {
                     ForEach([Rubrique.clients, .devis, .factures]) { ligne($0) }
                 }
@@ -50,9 +68,20 @@ struct ContentView: View {
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 210)
         } detail: {
-            switch rubrique {
+            detail
+        }
+        .environment(navigation)
+    }
+
+    @ViewBuilder private var detail: some View {
+        Group {
+            switch navigation.rubrique {
             case .clients?:
                 ClientsView()
+            case .devis?:
+                DevisListeView()
+            case .factures?:
+                FacturesListeView()
             case .entreprise?:
                 EntrepriseView()
             case let autre?:
@@ -76,5 +105,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [Entreprise.self, Client.self], inMemory: true)
+        .modelContainer(for: SchemaFactuMac.modeles, inMemory: true)
 }

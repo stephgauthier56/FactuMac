@@ -35,7 +35,17 @@ final class Client {
     var notes: String = ""
     var dateCreation: Date = Date()
 
+    @Relationship(deleteRule: .nullify, inverse: \Devis.client)
+    var devis: [Devis] = []
+    @Relationship(deleteRule: .nullify, inverse: \Facture.client)
+    var factures: [Facture] = []
+    @Relationship(deleteRule: .cascade, inverse: \MandatDebours.client)
+    var mandats: [MandatDebours] = []
+
     init() {}
+
+    /// Un client qui a des devis ou des factures ne peut pas être supprimé.
+    var aDesDocuments: Bool { !devis.isEmpty || !factures.isEmpty }
 
     var type: TypeClient {
         get { TypeClient(rawValue: typeRaw) ?? .professionnel }

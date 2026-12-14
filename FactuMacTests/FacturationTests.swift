@@ -1,0 +1,171 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import FactuMac
+
+struct TotauxTests {
+    @Test func lesDeboursSontHorsChiffreDAffaires() {
+        let lignes = [
+            Ligne(type: .prestation, designation: "Site vitrine", quantite: 1, prixUnitaire: 1200),
+            Ligne(type: .frais, designation: "Nom de domaine", quantite: 1, prixUnitaire: 12),
+            Ligne(type: .debours, designation: "Hébergement", quantite: 1, prixUnitaire: Decimal(string: "89.90")!),
+        ]
+        let t = Totaux(lignes: lignes)
+        #expect(t.prestations == 1212)
+        #expect(t.debours == Decimal(string: "89.90")!)
+        #expect(t.netAPayer == Decimal(string: "1301.90")!)
+    }
+
+    @Test func lesMontantsSontArrondisAuCentime() {
+        let l = Ligne(designation: "Heures", quantite: Decimal(string: "1.5")!, prixUnitaire: Decimal(string: "33.333")!)
+        #expect(l.montant == Decimal(string: "50")!)
+    }
+
+    @Test func leSoldeDeduitLesAcomptes() {
+        let t = Totaux(prestations: 1000, debours: 50, acomptes: 300)
+        #expect(t.netAPayer == 750)
+    }
+}
+
+struct NumerotationTests {
+    @Test func formatDesNumeros() {
+        #expect(Numerotation.formater(serie: "F-2026", rang: 7) == "F-2026-0007")
+        #expect(Numerotation.decomposer("F-2026-0042")! == ("F-2026", 42))
+    }
+
+    @Test func uneSerieContinueNAAucuneAnomalie() {
+        #expect(Numerotation.anomalies(["F-2026-0002", "F-2026-0001", "F-2027-0001"]).isEmpty)
+    }
+
+    @Test func lesTrousEtDoublonsSontSignales() {
+        let a = Numerotation.anomalies(["F-2026-0001", "F-2026-0003", "F-2026-0003"])
+        #expect(a.contains("F-2026-0002 manquant"))
+        #expect(a.contains("F-2026-0003 en double"))
+    }
+}
+
+@MainActor
+struct EmissionTests {
+    let contexte: ModelContext
+    let entreprise: Entreprise
+    let client: Client
+
+    init() throws {
+        let conteneur = try ModelContainer(for: Schema(SchemaFactuMac.modeles),
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        contexte = ModelContext(conteneur)
+        entreprise = Entreprise()
+        entreprise.nom = "Stéphane Exemple"
+        entreprise.siret = "73282932000074"
+        entreprise.adresse = "1 rue de la Paix"
+        entreprise.codePostal = "75002"
+        entreprise.ville = "Paris"
+        contexte.insert(entreprise)
+        client = Client()
+        client.raisonSociale = "Boulangerie Martin"
+        client.siret = "55203253400646"
+        client.adresse = "2 place du Marché"
+        client.codePostal = "56000"
+        client.ville = "Vannes"
+        contexte.insert(client)
+    }
+
+    private func facture(_ montant: Decimal = 500) -> Facture {
+        let f = Facture(client: client)
+        contexte.insert(f)
+        f.ajouterLigne(.prestation)
+        f.lignes[0].designation = "Gestion des réseaux sociaux"
+        f.lignes[0].prixUnitaire = montant
+        return f
+    }
+
+    @Test func lEmissionAttribueDesNumerosContinus() throws {
+        let date = ISO8601DateFormatter().date(from: "2026-12-14T10:00:00Z")!
+        let f1 = facture(), f2 = facture()
+        try Emission.emettre(f1, entreprise: entreprise, contexte: contexte, le: date)
+        try Emission.emettre(f2, entreprise: entreprise, contexte: contexte, le: date)
+        #expect(f1.numero == "F-2026-0001")
+        #expect(f2.numero == "F-2026-0002")
+        #expect(f1.estEmise)
+        #expect(f1.pdf?.prefix(4) == Data("%PDF".utf8))
+        #expect(Coordonnees.decode(f1.clientFige)?.nom == "Boulangerie Martin")
+    }
+
+    @Test func uneFactureIncompleteNeConsommePasDeNumero() throws {
+        let date = ISO8601DateFormatter().date(from: "2026-12-14T10:00:00Z")!
+        let vide = Facture(client: client)
+        contexte.insert(vide)
+        #expect(throws: ErreurEmission.self) { try Emission.emettre(vide, entreprise: entreprise, contexte: contexte, le: date) }
+        #expect(vide.numero == nil)
+        let f = facture()
+        try Emission.emettre(f, entreprise: entreprise, contexte: contexte, le: date)
+        #expect(f.numero == "F-2026-0001")
+    }
+
+    @Test func unClientProSansSIRETBloqueLEmission() {
+        client.siret = ""
+        #expect(Validation.problemes(facture: facture(), entreprise: entreprise)
+            .contains("Le SIRET du client professionnel est absent ou invalide."))
+    }
+
+    @Test func unDeboursExigeMandatJustificatifEtPlafond() throws {
+        let f = facture()
+        let d = f.ajouterLigne(.debours)
+        d.designation = "Hébergement annuel"
+        d.prixUnitaire = 120
+        d.fournisseur = "OVH"
+        d.referenceFournisseur = "FR123"
+        var p = Validation.problemesDebours(lignes: f.lignes, client: client)
+        #expect(p.contains { $0.contains("aucun mandat") })
+
+        let mandat = MandatDebours(client: client, nature: "Hébergement", plafond: 100)
+        contexte.insert(mandat)
+        d.mandat = mandat
+        p = Validation.problemesDebours(lignes: f.lignes, client: client)
+        #expect(p.contains { $0.contains("au nom du client") })
+        #expect(p.contains { $0.contains("serait dépassé") })
+
+        d.justificatifAuNomDuClient = true
+        mandat.plafond = 200
+        #expect(Validation.problemesDebours(lignes: f.lignes, client: client).isEmpty)
+    }
+
+    @Test func acompteEtSoldeDUnDevis() throws {
+        let date = ISO8601DateFormatter().date(from: "2026-12-14T10:00:00Z")!
+        let devis = Devis(client: client)
+        contexte.insert(devis)
+        devis.pourcentageAcompte = 30
+        let l = devis.ajouterLigne(.prestation)
+        l.designation = "Site vitrine"
+        l.prixUnitaire = 1000
+        try Emission.finaliser(devis, entreprise: entreprise, contexte: contexte, le: date)
+        #expect(devis.numero == "D-2026-0001")
+        devis.statut = .accepte
+
+        let acompte = Conversion.acompte(depuis: devis, entreprise: entreprise, contexte: contexte)
+        #expect(acompte.totaux.netAPayer == 300)
+        try Emission.emettre(acompte, entreprise: entreprise, contexte: contexte, le: date)
+
+        let solde = Conversion.solde(depuis: devis, entreprise: entreprise, contexte: contexte)
+        #expect(solde.acomptesDeduits.map(\.numero) == ["F-2026-0001"])
+        #expect(solde.totaux.netAPayer == 700)
+        try Emission.emettre(solde, entreprise: entreprise, contexte: contexte, le: date)
+        #expect(solde.numero == "F-2026-0002")
+        // Les acomptes déduits sont figés à l'émission.
+        #expect(solde.acomptesFiges != nil)
+
+        let avoir = Conversion.avoir(depuis: solde, contexte: contexte)
+        #expect(avoir.totaux.netAPayer == 700)
+        #expect(avoir.referenceOrigine.hasPrefix("F-2026-0002"))
+    }
+
+    @Test func lIndemniteDe40EurosSeulementPourUnPro() {
+        let pro = ContenuDocument(facture: facture(), entreprise: entreprise)
+        #expect(pro.mentions.contains { $0.contains("40 €") })
+        #expect(pro.mentions.contains("TVA non applicable, art. 293 B du CGI"))
+
+        client.type = .particulier
+        let particulier = ContenuDocument(facture: facture(), entreprise: entreprise)
+        #expect(!particulier.mentions.contains { $0.contains("40 €") })
+    }
+}

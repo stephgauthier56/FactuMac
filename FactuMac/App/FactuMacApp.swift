@@ -8,6 +8,6 @@ struct FactuMacApp: App {
             ContentView()
                 .frame(minWidth: 900, minHeight: 560)
         }
-        .modelContainer(for: [Entreprise.self, Client.self])
+        .modelContainer(for: SchemaFactuMac.modeles)
     }
 }

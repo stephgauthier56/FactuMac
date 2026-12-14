@@ -149,5 +149,5 @@ struct ClientFormView: View {
 
 #Preview {
     ClientFormView(client: nil)
-        .modelContainer(for: [Entreprise.self, Client.self], inMemory: true)
+        .modelContainer(for: SchemaFactuMac.modeles, inMemory: true)
 }
