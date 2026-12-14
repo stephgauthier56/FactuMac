@@ -54,6 +54,10 @@ final class Navigation {
 
 struct ContentView: View {
     @State private var navigation = Navigation()
+    @Environment(GestionBases.self) private var bases
+
+    /// Couleur des libellés choisie pour la base ouverte, sinon couleurs du système.
+    private var couleurLibelles: Color? { Color(hex: bases.courante.couleur) }
 
     var body: some View {
         NavigationSplitView {
@@ -107,9 +111,14 @@ struct ContentView: View {
     }
 
     private func ligne(_ r: Rubrique) -> some View {
-        Label(r.titre, systemImage: r.symbole)
-            .foregroundStyle(r.estDisponible ? Color.primary : Color.secondary)
-            .tag(r)
+        Label {
+            Text(r.titre)
+        } icon: {
+            Image(systemName: r.symbole)
+                .foregroundStyle(couleurLibelles.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint))
+        }
+        .foregroundStyle(r.estDisponible ? (couleurLibelles ?? .primary) : Color.secondary)
+        .tag(r)
     }
 }
 

@@ -103,6 +103,21 @@ private struct EntrepriseFormulaire: View {
                 }
             }
 
+            Section {
+                LabeledContent("Couleur des titres et filets") {
+                    HStack {
+                        ColorPicker("Couleur des titres et filets", selection: couleurDocuments, supportsOpacity: false)
+                            .labelsHidden()
+                        Button("Noir et gris") { entreprise.couleurDocuments = "" }
+                            .disabled(entreprise.couleurDocuments.isEmpty)
+                    }
+                }
+            } header: {
+                Text("Apparence des documents")
+            } footer: {
+                Text("S'applique aux aperçus et aux devis et factures émis ensuite ; les PDF déjà émis restent inchangés.")
+            }
+
             if let message {
                 Section {
                     Label(message, systemImage: "info.circle")
@@ -111,6 +126,14 @@ private struct EntrepriseFormulaire: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// Lien entre le panneau de couleurs de macOS et la couleur enregistrée (texte hexadécimal).
+    private var couleurDocuments: Binding<Color> {
+        Binding(
+            get: { Color(hex: entreprise.couleurDocuments) ?? .black },
+            set: { entreprise.couleurDocuments = $0.hex }
+        )
     }
 
     private func completer() async {

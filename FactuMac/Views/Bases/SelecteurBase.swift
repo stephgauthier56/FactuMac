@@ -50,7 +50,7 @@ struct SelecteurBase: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
         }
-        .tint(bases.courante.estDemo ? .orange : nil)
+        .tint(Color(hex: bases.courante.couleur) ?? (bases.courante.estDemo ? .orange : nil))
         .help("Changer de base de données")
         .sheet(isPresented: gestion) { GestionBasesView() }
         .sheet(isPresented: nouvelle) {
@@ -98,6 +98,17 @@ struct GestionBasesView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
+                        ColorPicker("Couleur des libellés", selection: couleur(de: base), supportsOpacity: false)
+                            .labelsHidden()
+                            .help("Couleur des libellés de la barre latérale pour cette base")
+                        Button {
+                            changerCouleur(base, nil)
+                        } label: {
+                            Image(systemName: "arrow.uturn.backward")
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(base.couleur == nil)
+                        .help("Revenir aux couleurs du système")
                         Button("Ouvrir") {
                             do { try bases.ouvrir(base); fermer() } catch { erreur = error.localizedDescription }
                         }
@@ -122,7 +133,7 @@ struct GestionBasesView: View {
             }
             .padding()
         }
-        .frame(width: 720, height: 360)
+        .frame(width: 800, height: 360)
         .sheet(item: $aRenommer) { base in
             SaisieNomBase(titre: "Renommer « \(base.nom) »", valider: "Renommer", initial: base.nom) { nom in
                 try bases.renommer(base, en: nom)
@@ -145,6 +156,18 @@ struct GestionBasesView: View {
         } message: {
             Text(erreur ?? "")
         }
+    }
+
+    /// Lien entre le panneau de couleurs de macOS et la couleur enregistrée de la base.
+    private func couleur(de base: BaseDonnees) -> Binding<Color> {
+        Binding(
+            get: { Color(hex: bases.bases.first { $0.id == base.id }?.couleur) ?? .accentColor },
+            set: { changerCouleur(base, $0.hex) }
+        )
+    }
+
+    private func changerCouleur(_ base: BaseDonnees, _ hex: String?) {
+        do { try bases.changerCouleur(base, en: hex) } catch { erreur = error.localizedDescription }
     }
 }
 

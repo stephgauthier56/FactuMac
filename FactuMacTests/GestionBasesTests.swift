@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 @testable import FactuMac
 
@@ -28,6 +29,22 @@ struct GestionBasesTests {
 
         try g.ouvrir(g.bases[0])
         #expect(try g.conteneur.mainContext.fetch(FetchDescriptor<Client>()).map(\.raisonSociale) == ["Client principal"])
+    }
+
+    @Test func laCouleurDesLibellesEstMemorisee() throws {
+        let g = try GestionBases(dossier: dossier, preferences: preferences)
+        try g.changerCouleur(g.courante, en: "#1E6FD9")
+        #expect(g.courante.couleur == "#1E6FD9")
+        let relance = try GestionBases(dossier: dossier, preferences: preferences)
+        #expect(relance.courante.couleur == "#1E6FD9")
+        try relance.changerCouleur(relance.courante, en: nil)
+        #expect(try GestionBases(dossier: dossier, preferences: preferences).courante.couleur == nil)
+    }
+
+    @Test func laCouleurFaitLAllerRetourEnHexadecimal() {
+        #expect(Color(hex: "#1E6FD9")?.hex == "#1E6FD9")
+        #expect(Color(hex: "") == nil)
+        #expect(Color(hex: "zzz") == nil)
     }
 
     @Test func laBaseOuverteEstMemorisee() throws {
