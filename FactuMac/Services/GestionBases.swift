@@ -1,0 +1,155 @@
+import Foundation
+import SwiftData
+import Observation
+
+/// Une base de données FactuMac : un fichier SwiftData indépendant.
+struct BaseDonnees: Codable, Identifiable, Hashable {
+    var id: UUID
+    var nom: String
+    /// Nom du fichier dans le dossier des bases (la base principale garde « default.store »).
+    var fichier: String
+    var dateCreation: Date
+    var estDemo: Bool = false
+}
+
+/// Registre des bases et base ouverte. Changer de base recrée le conteneur SwiftData.
+@MainActor
+@Observable
+final class GestionBases {
+    enum Erreur: LocalizedError {
+        case nomVide, nomPris(String), baseOuverte
+        var errorDescription: String? {
+            switch self {
+            case .nomVide: "Donnez un nom à la base."
+            case .nomPris(let nom): "Une base s'appelle déjà « \(nom) »."
+            case .baseOuverte: "On ne peut pas supprimer la base ouverte : ouvrez-en une autre d'abord."
+            }
+        }
+    }
+
+    static let nomDemo = "Démo"
+
+    private(set) var bases: [BaseDonnees] = []
+    /// Demandes venues du menu Base de la barre des menus, traitées par le sélecteur.
+    var demandeNouvelle = false
+    var demandeGestion = false
+    var derniereErreur: String?
+    private(set) var courante: BaseDonnees
+    private(set) var conteneur: ModelContainer
+
+    @ObservationIgnored private let dossier: URL
+    @ObservationIgnored private let preferences: UserDefaults
+    @ObservationIgnored private let schema = Schema(SchemaFactuMac.modeles)
+    @ObservationIgnored private var registre: URL { dossier.appending(path: "FactuMac-bases.json") }
+
+    init(dossier: URL = .applicationSupportDirectory, preferences: UserDefaults = .standard, ouvrirDemo: Bool = false) throws {
+        self.dossier = dossier
+        self.preferences = preferences
+        try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+
+        var liste: [BaseDonnees] = []
+        if let data = try? Data(contentsOf: dossier.appending(path: "FactuMac-bases.json")),
+           let lues = try? Self.decodeur.decode([BaseDonnees].self, from: data) {
+            liste = lues
+        }
+        if liste.isEmpty {
+            // Première ouverture : la base existante (ou nouvelle) devient « Principale ».
+            liste = [BaseDonnees(id: UUID(), nom: "Principale", fichier: "default.store", dateCreation: Date())]
+        }
+        let idMemorise = preferences.string(forKey: "baseCourante").flatMap(UUID.init(uuidString:))
+        let choisie = liste.first { $0.id == idMemorise } ?? liste[0]
+
+        bases = liste
+        courante = choisie
+        conteneur = try Self.ouvrirConteneur(choisie, dossier: dossier, schema: schema)
+        try enregistrerRegistre()
+
+        if ouvrirDemo {
+            try ouvrir(bases.first(where: \.estDemo) ?? creer(nom: Self.nomDemo, demo: true))
+        }
+    }
+
+    private static let decodeur: JSONDecoder = {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+
+    private static func ouvrirConteneur(_ base: BaseDonnees, dossier: URL, schema: Schema) throws -> ModelContainer {
+        let config = ModelConfiguration(base.id.uuidString, schema: schema, url: dossier.appending(path: base.fichier))
+        return try ModelContainer(for: schema, configurations: config)
+    }
+
+    private func enregistrerRegistre() throws {
+        let encodeur = JSONEncoder()
+        encodeur.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encodeur.dateEncodingStrategy = .iso8601
+        try encodeur.encode(bases).write(to: registre, options: .atomic)
+    }
+
+    private func verifierNom(_ nom: String, sauf id: UUID? = nil) throws -> String {
+        let n = nom.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { throw Erreur.nomVide }
+        if bases.contains(where: { $0.id != id && $0.nom.compare(n, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) {
+            throw Erreur.nomPris(n)
+        }
+        return n
+    }
+
+    /// Ouvre une base : l'interface est reconstruite sur son contenu.
+    func ouvrir(_ base: BaseDonnees) throws {
+        guard base.id != courante.id else { return }
+        try? conteneur.mainContext.save()
+        conteneur = try Self.ouvrirConteneur(base, dossier: dossier, schema: schema)
+        courante = base
+        preferences.set(base.id.uuidString, forKey: "baseCourante")
+    }
+
+    /// Crée puis ouvre une base de démonstration au nom libre (Démo, Démo 2…).
+    func creerEtOuvrirDemo() throws {
+        var nom = Self.nomDemo
+        var n = 2
+        while bases.contains(where: { $0.nom == nom }) { nom = "\(Self.nomDemo) \(n)"; n += 1 }
+        try ouvrir(try creer(nom: nom, demo: true))
+    }
+
+    /// Crée une base vide, ou une base de démonstration remplie de données fictives.
+    @discardableResult
+    func creer(nom: String, demo: Bool = false) throws -> BaseDonnees {
+        let n = try verifierNom(nom)
+        let base = BaseDonnees(id: UUID(), nom: n, fichier: "Base-\(UUID().uuidString).store", dateCreation: Date(), estDemo: demo)
+        if demo {
+            let c = try Self.ouvrirConteneur(base, dossier: dossier, schema: schema)
+            DonneesDemo.remplir(c.mainContext)
+            try c.mainContext.save()
+        }
+        bases.append(base)
+        try enregistrerRegistre()
+        return base
+    }
+
+    func renommer(_ base: BaseDonnees, en nom: String) throws {
+        let n = try verifierNom(nom, sauf: base.id)
+        guard let i = bases.firstIndex(where: { $0.id == base.id }) else { return }
+        bases[i].nom = n
+        if courante.id == base.id { courante.nom = n }
+        try enregistrerRegistre()
+    }
+
+    /// Supprime définitivement une base et ses fichiers. La base ouverte ne peut pas être supprimée.
+    func supprimer(_ base: BaseDonnees) throws {
+        guard base.id != courante.id else { throw Erreur.baseOuverte }
+        bases.removeAll { $0.id == base.id }
+        try enregistrerRegistre()
+        let url = dossier.appending(path: base.fichier)
+        for suffixe in ["", "-shm", "-wal"] {
+            try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffixe))
+        }
+        // Dossier des pièces volumineuses (PDF archivés) que SwiftData range à côté du fichier.
+        let support = "." + url.deletingPathExtension().lastPathComponent + "_SUPPORT"
+        try? FileManager.default.removeItem(at: dossier.appending(path: support))
+    }
+
+    /// Emplacement du fichier d'une base (pour l'afficher ou la sauvegarder).
+    func emplacement(_ base: BaseDonnees) -> URL { dossier.appending(path: base.fichier) }
+}

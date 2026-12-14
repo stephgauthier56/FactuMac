@@ -1,5 +1,5 @@
 ---
-title: "FactuMac 0.3.0 — Notice d'utilisation"
+title: "FactuMac 0.4.0 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
 date: "Version préliminaire, décembre 2026"
 lang: fr
@@ -11,13 +11,13 @@ FactuMac est une application macOS de facturation pour une micro-entreprise en p
 
 Toutes les données restent sur votre Mac. Aucune connexion n'est nécessaire, sauf pour rechercher une entreprise par son SIRET (annuaire public des entreprises, sans compte ni clé).
 
-La version 0.3.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
+La version 0.4.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
 
 # Installation
 
 **Configuration requise :** macOS 15 (Sequoia) ou plus récent, Mac Apple Silicon ou Intel.
 
-1. Ouvrez le fichier `FactuMac-0.3.0.dmg`.
+1. Ouvrez le fichier `FactuMac-0.4.0.dmg`.
 2. Glissez **FactuMac** sur le dossier **Applications**.
 3. Éjectez le disque FactuMac.
 
@@ -177,9 +177,18 @@ Les dates limites : le dernier jour du mois suivant en mensuel ; 30 avril, 31 ju
 
 Les montants calculés sont des estimations : le montant qui fait foi est celui de votre espace URSSAF.
 
+# Plusieurs bases de données
+
+FactuMac peut tenir plusieurs bases indépendantes : chacune a ses propres réglages d'entreprise, clients, catalogue, devis, factures, paiements et déclarations. Votre base existante s'appelle **Principale**.
+
+- Le **sélecteur de base**, en bas de la barre latérale, et le menu **Base** de la barre des menus montrent la base ouverte et permettent d'en changer instantanément. La dernière base ouverte est rouverte au lancement suivant.
+- **Nouvelle base…** crée une base vide.
+- **Nouvelle base de démonstration** crée une base remplie de données fictives (clients, catalogue, devis, acompte, solde, encaissements) pour essayer l'application sans risque. Une base de démo s'affiche en orange avec une éprouvette.
+- **Gérer les bases…** permet de renommer une base, de l'afficher dans le Finder ou de la supprimer. La base ouverte ne peut pas être supprimée, et la suppression efface définitivement tout son contenu.
+
 # Sauvegarde
 
-Les données sont enregistrées dans le dossier de l'application :
+Les données sont enregistrées dans le dossier de l'application (un fichier par base, plus le registre `FactuMac-bases.json`) :
 
 `~/Library/Containers/fr.factumac.FactuMac/Data/Library/Application Support/`
 
@@ -187,7 +196,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.3.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.4.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
 - **Registre des achats :** pas encore disponible. Tenez-le à part en attendant.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).

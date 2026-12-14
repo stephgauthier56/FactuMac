@@ -68,7 +68,13 @@ struct ContentView: View {
                     ligne(.entreprise)
                 }
             }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 210)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    Divider()
+                    SelecteurBase()
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 190, ideal: 220)
         } detail: {
             detail
         }
@@ -109,5 +115,6 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+        .environment(try! GestionBases(dossier: .temporaryDirectory.appending(path: "apercu")))
         .modelContainer(for: SchemaFactuMac.modeles, inMemory: true)
 }
