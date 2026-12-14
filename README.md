@@ -1,7 +1,7 @@
 # FactuMac
 
 Logiciel de facturation macOS (Swift / SwiftUI / SwiftData) pour une micro-entreprise
-en prestations de services (BIC), franchise en base de TVA.
+en prestations de services libérales (BNC), franchise en base de TVA.
 
 ## Fonctionnalités prévues
 
@@ -10,6 +10,18 @@ en prestations de services (BIC), franchise en base de TVA.
    (format Factur-X anticipé pour l'obligation d'émission de septembre 2027).
 3. **Paiements et livre de recettes** : pointage des règlements, impayés, export du livre de recettes.
 4. **URSSAF et tableau de bord** : CA encaissé par période, estimation des cotisations, suivi des seuils.
+
+## Règles appliquées (étape 2)
+
+- Brouillon sans numéro, puis émission : numéro F-AAAA-NNNN attribué, identités figées, PDF archivé,
+  facture en lecture seule. Une erreur se corrige par un avoir. Les devis ont leur série D-AAAA-NNNN.
+- Contrôle d'intégrité : la liste des factures signale tout numéro manquant ou en double.
+- Acompte au pourcentage du devis (débours exclus) ; la facture de solde déduit les acomptes émis.
+- Trois types de ligne : prestation, frais refacturés (dans le CA) et débours (hors CA). Un débours exige
+  un mandat du client, une facture fournisseur à son nom, et le cumul reste sous le plafond du mandat.
+- Mentions générées : art. 293 B, pénalités, indemnité de 40 € pour les clients professionnels,
+  escompte néant, nature des opérations, SIREN du client.
+- Factur-X (PDF/A-3 + XML) est prévu avant l'obligation de septembre 2027 ; le PDF actuel est un PDF simple.
 
 ## Prérequis
 
@@ -24,7 +36,10 @@ un usage personnel. Les données sont stockées localement avec SwiftData (dans 
 
 ## Organisation du code
 
-- `FactuMac/Models` : modèles SwiftData (`Entreprise`, `Client`).
+- `FactuMac/Models` : modèles SwiftData (`Entreprise`, `Client`, `Devis`, `Facture`, `Ligne`,
+  `MandatDebours`, `Compteur`).
+- `FactuMac/Services/Emission.swift` : contrôles avant émission, numérotation, passage devis → acompte → solde, avoirs.
+- `FactuMac/Services/ContenuDocument.swift` et `RenduPDF.swift` : mentions légales et rendu PDF A4.
 - `FactuMac/Services` : validation SIRET/SIREN/TVA et client de l'API
   [recherche-entreprises.api.gouv.fr](https://recherche-entreprises.api.gouv.fr) (gratuite, sans clé).
 - `FactuMac/Views` : écrans SwiftUI.

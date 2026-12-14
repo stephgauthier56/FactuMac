@@ -30,7 +30,14 @@ final class Entreprise {
     var mentionTVA: String = "TVA non applicable, art. 293 B du CGI"
     /// Délai de paiement par défaut (60 jours maximum entre professionnels).
     var delaiPaiementJours: Int = 30
-    var mentionPenalites: String = "En cas de retard de paiement, des pénalités égales à trois fois le taux d'intérêt légal seront exigibles, ainsi qu'une indemnité forfaitaire pour frais de recouvrement de 40 €. Pas d'escompte pour paiement anticipé."
+    /// Taux des pénalités de retard. L'indemnité de 40 € (clients professionnels)
+    /// et l'escompte « néant » sont ajoutés automatiquement sur les factures.
+    var mentionPenalites: String = "Pénalités de retard : trois fois le taux d'intérêt légal en vigueur."
+
+    /// Durée de validité des devis, en jours.
+    var validiteDevisJours: Int = 30
+    /// Acompte proposé par défaut sur les nouveaux devis, en pourcentage.
+    var pourcentageAcompteDefaut: Int = 30
 
     init() {}
 
@@ -64,5 +71,15 @@ enum PeriodiciteURSSAF: String, CaseIterable, Identifiable {
         case .mensuelle: "Mensuelle"
         case .trimestrielle: "Trimestrielle"
         }
+    }
+}
+
+extension Entreprise {
+    /// L'unique fiche entreprise, créée si besoin.
+    static func courante(_ contexte: ModelContext) -> Entreprise {
+        if let e = try? contexte.fetch(FetchDescriptor<Entreprise>()).first { return e }
+        let e = Entreprise()
+        contexte.insert(e)
+        return e
     }
 }

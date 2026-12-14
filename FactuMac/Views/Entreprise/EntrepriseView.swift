@@ -93,6 +93,16 @@ private struct EntrepriseFormulaire: View {
                 Text("Entre professionnels, le délai de paiement ne peut pas dépasser 60 jours.")
             }
 
+            Section("Devis") {
+                Stepper(value: $entreprise.validiteDevisJours, in: 15...180, step: 15) {
+                    LabeledContent("Validité des devis", value: "\(entreprise.validiteDevisJours) jours")
+                }
+                Stepper(value: $entreprise.pourcentageAcompteDefaut, in: 0...100, step: 5) {
+                    LabeledContent("Acompte proposé", value: entreprise.pourcentageAcompteDefaut == 0
+                        ? "Aucun" : "\(entreprise.pourcentageAcompteDefaut) %")
+                }
+            }
+
             if let message {
                 Section {
                     Label(message, systemImage: "info.circle")
@@ -127,5 +137,5 @@ private struct EntrepriseFormulaire: View {
 
 #Preview {
     EntrepriseView()
-        .modelContainer(for: [Entreprise.self, Client.self], inMemory: true)
+        .modelContainer(for: SchemaFactuMac.modeles, inMemory: true)
 }

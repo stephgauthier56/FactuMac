@@ -43,6 +43,14 @@ enum IdentifiantsEntreprise {
         return "\(String(a[0..<3])) \(String(a[3..<6])) \(String(a[6..<9])) \(String(a[9..<14]))"
     }
 
+    /// « 552032534 » devient « 552 032 534 ».
+    static func formaterSIREN(_ texte: String) -> String {
+        let c = chiffres(texte)
+        guard c.count == 9 else { return texte }
+        let a = Array(c)
+        return "\(String(a[0..<3])) \(String(a[3..<6])) \(String(a[6..<9]))"
+    }
+
     static func luhn(_ chiffres: String) -> Bool {
         var somme = 0
         for (index, caractere) in chiffres.reversed().enumerated() {
