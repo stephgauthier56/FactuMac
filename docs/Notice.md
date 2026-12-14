@@ -1,0 +1,185 @@
+---
+title: "FactuMac 0.3.0 — Notice d'utilisation"
+subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
+date: "Version préliminaire, décembre 2026"
+lang: fr
+---
+
+# Présentation
+
+FactuMac est une application macOS de facturation pour une micro-entreprise en prestations de services libérales (BNC), en franchise de TVA. Elle couvre tout le cycle : fiche client retrouvée par SIRET, devis, factures d'acompte et de solde, avoirs, débours, encaissements, livre de recettes et déclaration de chiffre d'affaires à l'URSSAF.
+
+Toutes les données restent sur votre Mac. Aucune connexion n'est nécessaire, sauf pour rechercher une entreprise par son SIRET (annuaire public des entreprises, sans compte ni clé).
+
+La version 0.3.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
+
+# Installation
+
+**Configuration requise :** macOS 15 (Sequoia) ou plus récent, Mac Apple Silicon ou Intel.
+
+1. Ouvrez le fichier `FactuMac-0.3.0.dmg`.
+2. Glissez **FactuMac** sur le dossier **Applications**.
+3. Éjectez le disque FactuMac.
+
+**Premier lancement.** L'application n'est pas encore signée par un certificat Apple Developer ID. macOS bloque donc la première ouverture :
+
+1. Double-cliquez sur FactuMac dans Applications. Un message indique que l'app ne peut pas être vérifiée : cliquez sur **Terminé**.
+2. Ouvrez **Réglages Système › Confidentialité et sécurité**. En bas de la page, à côté de « FactuMac a été bloquée », cliquez sur **Ouvrir quand même**, puis confirmez.
+
+Ces étapes ne sont à faire qu'une fois.
+
+**Mise à jour.** Remplacez simplement l'ancienne application par la nouvelle dans Applications. Vos données sont conservées.
+
+# Premiers pas : Mon entreprise
+
+Avant toute facture, remplissez la rubrique **Mon entreprise** (barre latérale, en bas).
+
+- **Identité :** prénom et nom. FactuMac ajoute automatiquement la mention « EI » exigée sur les documents d'un entrepreneur individuel.
+- **SIRET :** saisissez-le puis cliquez sur **Compléter** pour remplir l'adresse et le code APE depuis l'annuaire des entreprises.
+- **Régime :** micro-entreprise BNC. Choisissez la **périodicité de déclaration URSSAF** : mensuelle (par défaut) ou trimestrielle.
+- **Banque :** IBAN et BIC, imprimés sur les factures pour le virement.
+- **Mentions :** la mention de TVA (« TVA non applicable, art. 293 B du CGI »), le délai de paiement par défaut (60 jours maximum entre professionnels) et le taux des pénalités de retard.
+- **Devis :** durée de validité et pourcentage d'acompte proposés par défaut.
+
+Une facture ne peut pas être émise tant que votre nom, votre SIRET et votre adresse ne sont pas renseignés.
+
+# Clients
+
+Rubrique **Clients**, bouton **+** (ou ⌘N).
+
+- Pour un **professionnel**, cherchez-le par nom ou par SIRET : FactuMac remplit raison sociale, adresse, code NAF et numéro de TVA. Vous pouvez toujours saisir à la main, par exemple pour une entreprise en diffusion partielle.
+- Pour un **particulier**, le SIRET n'est pas demandé.
+- Le type de client compte : l'indemnité forfaitaire de 40 € pour frais de recouvrement n'est imprimée que pour les professionnels, et le SIRET d'un client professionnel est obligatoire pour émettre une facture.
+
+Un client qui a des devis ou des factures ne peut plus être supprimé.
+
+# Devis
+
+Rubrique **Devis**, bouton **+**.
+
+1. Choisissez le client, l'objet, le délai d'exécution, la validité et le pourcentage d'acompte demandé à la signature.
+2. Ajoutez les lignes avec le menu **Ajouter** (voir *Les trois types de lignes* ci-dessous).
+3. **Aperçu** affiche le PDF à tout moment.
+4. **Finaliser** attribue un numéro (D-2026-0001, D-2026-0002…), fige le devis et archive son PDF. Exportez-le avec **Enregistrer le PDF…** pour l'envoyer.
+
+Le PDF du devis comporte la mention « Devis gratuit », l'acompte demandé et une zone « Bon pour accord » à signer par le client.
+
+Quand le client répond, passez le statut à **Accepté** ou **Refusé**. Tant qu'aucune facture n'en découle, **Modifier (repasser en brouillon)** permet de corriger un devis en gardant son numéro.
+
+# Factures
+
+## Cycle de vie
+
+Une facture est d'abord un **brouillon** : modifiable, supprimable, sans numéro (le PDF porte le filigrane « BROUILLON »).
+
+**Émettre** vérifie les mentions obligatoires, attribue le numéro suivant (F-2026-0001, F-2026-0002…), date la facture du jour, fige les coordonnées de l'émetteur et du client et archive le PDF. La facture émise est alors **définitive** : elle ne peut plus être modifiée ni supprimée. Une émission refusée ne consomme pas de numéro.
+
+La liste des factures signale en orange tout numéro manquant ou en double.
+
+## Depuis un devis accepté
+
+Ouvrez le devis accepté, section **Facturer** :
+
+- **Créer une facture d'acompte** : une ligne au pourcentage prévu par le devis, débours exclus, payable à réception.
+- **Créer la facture de solde** : reprend toutes les lignes du devis et déduit automatiquement chaque acompte émis (numéro, date, montant). Le reste à payer apparaît en bas.
+- S'il n'y a pas eu d'acompte, le bouton s'intitule **Créer la facture** : une facture complète du devis.
+
+## Facture directe
+
+Rubrique **Factures**, bouton **+** : pour une prestation sans devis. Renseignez la date de la prestation (ou une période), le délai de paiement, et si besoin le numéro de bon de commande du client et le lieu d'exécution.
+
+## Corriger une facture émise : l'avoir
+
+Ouvrez la facture émise puis **Créer un avoir**. L'avoir reprend toutes les lignes ; réduisez-les pour un avoir partiel, puis émettez-le. Il porte la référence de la facture corrigée et un numéro de la même série. Le montant de l'avoir est déduit de ce que le client doit. Si la facture était déjà payée, enregistrez le remboursement sur l'avoir (voir *Paiements*).
+
+## Mentions générées automatiquement
+
+Vous n'avez rien à saisir : chaque facture porte la mention 293 B, la nature des opérations (prestations de services), la date d'échéance, le taux des pénalités de retard, l'indemnité de 40 € (clients professionnels), « Escompte pour paiement anticipé : néant », les moyens de paiement acceptés (virement, carte bancaire, Wero), le SIREN du client professionnel et votre IBAN.
+
+# Les trois types de lignes
+
+| Type | Quand l'utiliser | Chiffre d'affaires et URSSAF |
+|---|---|---|
+| **Prestation** | Votre travail : création, gestion, formation… | Inclus |
+| **Frais refacturés** | Un achat fait **à votre nom** (licence, nom de domaine, hébergement sur votre compte) que vous refacturez, au prix coûtant ou avec marge | Inclus |
+| **Débours** | Un achat fait **au nom et pour le compte du client**, refacturé au centime près | Exclu |
+
+**Conditions d'un débours.** FactuMac refuse d'émettre une facture avec débours si l'une de ces conditions manque :
+
+- un **mandat** signé par le client est rattaché à la ligne. Créez-le avec **Ajouter › Mandats de débours du client…** : nature des achats autorisés, date de signature et plafond ;
+- la case **Facture au nom du client** est cochée : la facture du fournisseur est bien établie au nom du client ;
+- le **fournisseur** et le **numéro de sa facture** sont renseignés ;
+- le total des débours facturés sur ce mandat reste **sous le plafond**.
+
+Les débours sont imprimés dans un bloc séparé, sous les prestations, avec la mention de l'article 267 II 2° du CGI. Ils s'ajoutent au total à payer mais restent hors chiffre d'affaires.
+
+# Paiements
+
+Rubrique **Paiements** : la liste des factures à encaisser, triée par échéance, avec le total dû et le montant en retard.
+
+Pour enregistrer un encaissement, cliquez sur **Encaisser…** (ou ouvrez la facture, section **Paiements**) :
+
+- date de réception de l'argent, montant, mode (**Virement**, **Carte bancaire** ou **Wero**) et une référence facultative ;
+- un paiement partiel est possible ; le montant ne peut pas dépasser le reste dû.
+
+Statuts d'une facture : **À payer**, **Partiellement payée**, **Payée**, **En retard** (échéance dépassée).
+
+**Corriger une erreur de saisie.** Un encaissement ne se modifie pas. Dans la fiche de la facture, faites un clic droit sur l'encaissement puis **Annuler cet encaissement…** : une écriture inverse, datée du jour, est ajoutée au livre de recettes. Ressaisissez ensuite le bon encaissement.
+
+**Remboursement.** Sur un avoir émis, **Enregistrer un remboursement…** inscrit une recette négative.
+
+Si la facture comporte des débours, la part de débours de chaque encaissement est calculée au prorata et exclue des recettes.
+
+# Livre de recettes
+
+Rubrique **Livre de recettes**. Le livre est **généré automatiquement** à partir des encaissements : une ligne par encaissement, à sa date de réception, avec le client, la nature (prestation, acompte, solde, remboursement, annulation), la recette, la part de débours, le mode de règlement et le numéro de facture.
+
+- Choisissez l'année dans la barre d'outils.
+- Le panneau de droite donne le total de l'année et les totaux **par mois** ou **par trimestre**.
+- **Exporter** produit un fichier **CSV** (s'ouvre directement dans Numbers ou Excel) ou un **PDF** à conserver.
+
+Le livre de recettes doit être conservé 10 ans. Exportez-le en PDF au moins une fois par an.
+
+# Déclaration URSSAF
+
+Rubrique **Déclaration URSSAF**.
+
+**Réglages en haut de l'écran :**
+
+- la périodicité, **mensuelle** ou **trimestrielle** ;
+- le **versement libératoire** de l'impôt sur le revenu, si vous l'avez choisi ;
+- **la date de début d'activité** : cliquez sur *Indiquer la date de début d'activité* lors de la première utilisation, sinon les périodes antérieures apparaissent « en retard ».
+
+**Le tableau** donne, pour chaque mois ou trimestre : le chiffre d'affaires encaissé (débours exclus, arrondi à l'euro, c'est le montant à déclarer), les cotisations sociales, la contribution à la formation professionnelle, l'impôt libératoire le cas échéant, le total à payer, la date limite et l'état :
+
+- **En cours** ou **À venir** : la période n'est pas terminée ;
+- **À déclarer** : la période est terminée, la date limite n'est pas passée ;
+- **En retard** : la date limite est dépassée ;
+- **Déclarée** : vous avez enregistré la déclaration.
+
+Les dates limites : le dernier jour du mois suivant en mensuel ; 30 avril, 31 juillet, 31 octobre et 31 janvier en trimestriel. Une période sans recette se déclare quand même, à zéro.
+
+**Déclarer.** Faites la déclaration sur autoentrepreneur.urssaf.fr avec le montant affiché, puis cliquez sur **Déclarer…** dans FactuMac pour noter la date, le CA déclaré et le montant payé.
+
+**Jauges.** Le CA encaissé de l'année est comparé au seuil de franchise de TVA (37 500 €), au seuil majoré (41 250 €), au plafond du régime micro-entreprise (83 600 €) et au seuil de 10 000 € au-delà duquel un compte bancaire dédié devient obligatoire (après deux années consécutives).
+
+**Taux et seuils.** Le bouton de réglages (en haut à droite) affiche les taux de l'année : cotisations BNC 25,6 %, formation 0,2 %, versement libératoire 2,2 % en 2026. Ils changent par loi de finances : en début d'année, FactuMac reprend les valeurs précédentes et les signale « à vérifier ». Contrôlez-les sur urssaf.fr, corrigez-les si besoin, puis cochez **Valeurs vérifiées**.
+
+Les montants calculés sont des estimations : le montant qui fait foi est celui de votre espace URSSAF.
+
+# Sauvegarde
+
+Les données sont enregistrées dans le dossier de l'application :
+
+`~/Library/Containers/fr.factumac.FactuMac/Data/Library/Application Support/`
+
+Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PDF de vos factures émises et l'export annuel du livre de recettes : la loi impose de garder factures, livre et justificatifs pendant 10 ans.
+
+# Limites de cette version
+
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.3.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
+- **Registre des achats :** pas encore disponible. Tenez-le à part en attendant.
+- **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
+- **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).
+
+FactuMac applique les règles en vigueur en décembre 2026 pour une micro-entreprise BNC en franchise de TVA. Il ne remplace pas l'avis d'un expert-comptable.
