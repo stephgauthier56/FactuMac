@@ -157,8 +157,7 @@ struct ContentView: View {
         Label {
             Text(r.titre)
         } icon: {
-            Image(systemName: r.symbole)
-                .foregroundStyle(couleurLibelles.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint))
+            IconeRubrique(symbole: r.symbole, couleur: couleurLibelles)
         }
         .foregroundStyle(r.estDisponible ? (couleurLibelles ?? .primary) : Color.secondary)
         .badge(pastille(r))
@@ -173,6 +172,19 @@ struct ContentView: View {
         case .devis where n > 0: return n > 1 ? "\(n) devis en attente de réponse" : "1 devis en attente de réponse"
         default: return "\(r.titre) (⌘\(String(r.raccourci.character)))"
         }
+    }
+}
+
+/// Icône de la barre latérale : colorée, mais blanche sur la ligne sélectionnée pour rester visible.
+private struct IconeRubrique: View {
+    let symbole: String
+    let couleur: Color?
+    @Environment(\.backgroundProminence) private var fond
+
+    var body: some View {
+        Image(systemName: symbole)
+            .foregroundStyle(fond == .increased ? AnyShapeStyle(.white)
+                             : couleur.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint))
     }
 }
 

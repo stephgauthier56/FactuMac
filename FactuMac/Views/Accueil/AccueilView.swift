@@ -28,7 +28,7 @@ struct AccueilView: View {
                         .font(.title2.weight(.semibold))
                 }
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], spacing: 16) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16, alignment: .top)], spacing: 16) {
                     carteMois(t)
                     carteAnnee(t)
                     carteURSSAF(t)
@@ -38,6 +38,7 @@ struct AccueilView: View {
                 Carte(titre: "Recettes \(String(t.annee)) par mois", symbole: "chart.bar", action: { navigation.rubrique = .livreRecettes }) {
                     GraphiqueRecettes(donnees: t.recettesMensuelles, moisCourant: t.debutMois)
                         .frame(height: 160)
+                        .padding(.top, 8)
                 }
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16, alignment: .top)], alignment: .leading, spacing: 16) {
@@ -114,7 +115,7 @@ struct AccueilView: View {
                 Valeur(Montant.texte(calcul.total))
                 Text("\(periode.libelle) · CA \(Montant.texte(calcul.chiffreAffaires))\(terminee ? "" : " à ce jour")")
                     .font(.caption).foregroundStyle(.secondary)
-                Label(retard ? "En retard : avant le \(periode.echeance.formatted(date: .long, time: .omitted))"
+                Label(retard ? "En retard : échéance le \(periode.echeance.formatted(date: .long, time: .omitted))"
                              : "À déclarer avant le \(periode.echeance.formatted(date: .long, time: .omitted))",
                       systemImage: retard ? "exclamationmark.triangle.fill" : "calendar")
                     .font(.caption)
@@ -235,7 +236,7 @@ private struct Carte<Contenu: View>: View {
             contenu()
         }
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 110, maxHeight: .infinity, alignment: .topLeading)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10))
         .overlay {
             RoundedRectangle(cornerRadius: 10)

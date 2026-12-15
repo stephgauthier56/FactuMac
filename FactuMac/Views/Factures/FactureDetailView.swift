@@ -145,7 +145,7 @@ private struct FactureEmise: View {
                     ContentUnavailableView("PDF indisponible", systemImage: "doc")
                 }
             }
-            .frame(minWidth: 420)
+            .frame(minWidth: 370)
 
             Form {
                 Section(facture.type.libelle) {
