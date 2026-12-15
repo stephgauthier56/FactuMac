@@ -2,14 +2,25 @@
 # Publie une version de FactuMac : compilation Release universelle, DMG signé pour Sparkle,
 # notice PDF, pré-version GitHub sur le dépôt public des mises à jour, et appcast mis à jour.
 #
-#   scripts/publier.sh 0.5.0 [--stable]
+#   scripts/publier.sh 0.5.0 [--stable] [--sans-publier]
 #
+# Avant toute publication, l'app contenue dans le DMG est copiée puis réellement lancée (sans ouvrir
+# de base). Si elle ne démarre pas, rien n'est publié.
+# --sans-publier s'arrête après cette vérification et laisse le DMG dans le dossier de travail.
 # Sans --stable, la version est publiée sur le canal « beta » (pré-version) : seules les
 # installations qui acceptent les pré-versions la recevront.
 set -euo pipefail
 
-VERSION=${1:?Usage: scripts/publier.sh VERSION [--stable]}
-STABLE=${2:-}
+VERSION=${1:?Usage: scripts/publier.sh VERSION [--stable] [--sans-publier]}
+shift
+STABLE=""; SANS_PUBLIER=""
+for option in "$@"; do
+  case $option in
+    --stable) STABLE=--stable ;;
+    --sans-publier) SANS_PUBLIER=1 ;;
+    *) echo "Option inconnue : $option"; exit 1 ;;
+  esac
+done
 DEPOT_PUBLIC=stephgauthier56/FactuMac-releases
 DEPOT_CODE=stephgauthier56/FactuMac
 RACINE=${0:A:h:h}
@@ -33,6 +44,20 @@ echo "▸ DMG"
 DMG=$TRAVAIL/FactuMac-$VERSION.dmg
 cp -R "$APP" "$TRAVAIL/dmg/"; ln -s /Applications "$TRAVAIL/dmg/Applications"
 hdiutil create -volname "FactuMac $VERSION" -srcfolder "$TRAVAIL/dmg" -ov -format UDZO "$DMG" >/dev/null
+
+echo "▸ Vérification du lancement depuis le DMG"
+VOLUME=$TRAVAIL/volume; ESSAI=$TRAVAIL/essai
+mkdir -p "$VOLUME" "$ESSAI"
+hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$VOLUME" >/dev/null
+trap 'hdiutil detach "$VOLUME" -force >/dev/null 2>&1 || true' EXIT
+ditto "$VOLUME/FactuMac.app" "$ESSAI/FactuMac.app"
+hdiutil detach "$VOLUME" >/dev/null; trap - EXIT
+codesign --verify --deep --strict "$ESSAI/FactuMac.app" || { echo "Signature invalide : publication annulée."; exit 1; }
+"$ESSAI/FactuMac.app/Contents/MacOS/FactuMac" -verifier-lancement & PID=$!
+for _ in {1..30}; do kill -0 $PID 2>/dev/null || break; sleep 1; done
+kill -0 $PID 2>/dev/null && { kill $PID; echo "L'app ne répond pas au lancement : publication annulée."; exit 1; }
+wait $PID || { echo "L'app du DMG ne se lance pas : publication annulée."; exit 1; }
+[[ -n "$SANS_PUBLIER" ]] && { echo "✓ DMG vérifié, rien n'a été publié : $DMG"; exit 0; }
 
 echo "▸ Notice PDF"
 NOTICE=$TRAVAIL/Notice-FactuMac-$VERSION.pdf

@@ -3,8 +3,11 @@ import SwiftData
 
 @main
 struct FactuMacApp: App {
+    /// Lancé avec `-verifier-lancement` (par scripts/publier.sh), l'app quitte aussitôt avec le code 0,
+    /// sans ouvrir aucune base : cela prouve que ses frameworks se chargent.
     /// Lancé avec l'argument `-demo`, l'app ouvre la base « Démo » (créée au besoin).
     @State private var bases: GestionBases = {
+        if CommandLine.arguments.contains("-verifier-lancement") { exit(0) }
         do {
             return try GestionBases(ouvrirDemo: CommandLine.arguments.contains("-demo"))
         } catch {
