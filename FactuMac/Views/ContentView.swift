@@ -59,6 +59,29 @@ final class Navigation {
         rubrique = .devis
         devisOuvert = devis
     }
+
+    /// Parcours pas à pas en cours (mode débutant) ; la barre latérale est masquée pendant ce temps.
+    var assistant: Assistant?
+
+    @MainActor func nouvelleFactureGuidee(pour client: Client? = nil, contexte: ModelContext) {
+        let f = Creation.facture(pour: client, contexte: contexte)
+        // Réponse habituelle préparée : prestation sur le mois en cours.
+        let cal = Calendar.current
+        if let mois = cal.dateInterval(of: .month, for: Date()) {
+            f.debutPrestation = mois.start
+            f.finPrestation = cal.date(byAdding: .day, value: -1, to: mois.end)
+        }
+        assistant = Assistant(document: .facture(f), etapeInitiale: client == nil ? 1 : 2)
+    }
+
+    @MainActor func nouveauDevisGuide(pour client: Client? = nil, contexte: ModelContext) {
+        assistant = Assistant(document: .devis(Creation.devis(pour: client, contexte: contexte)), etapeInitiale: client == nil ? 1 : 2)
+    }
+
+    /// Reprend un brouillon dans le parcours : au récapitulatif s'il a déjà un client.
+    @MainActor func reprendre(_ document: DocumentAssistant) {
+        assistant = Assistant(document: document, etapeInitiale: document.client == nil ? 1 : 4)
+    }
 }
 
 extension FocusedValues {
@@ -72,7 +95,10 @@ struct CommandesNavigation: Commands {
     var body: some Commands {
         CommandMenu("Aller") {
             ForEach(Rubrique.allCases) { r in
-                Button(r.titre) { navigation?.rubrique = r }
+                Button(r.titre) {
+                    navigation?.assistant = nil
+                    navigation?.rubrique = r
+                }
                     .keyboardShortcut(r.raccourci, modifiers: .command)
                     .disabled(navigation == nil)
             }
@@ -98,8 +124,10 @@ struct ContentView: View {
     /// Couleur des libellés choisie pour la base ouverte, sinon couleurs du système.
     private var couleurLibelles: Color? { Color(hex: bases.courante.couleur) }
 
+    @State private var colonnes: NavigationSplitViewVisibility = .all
+
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $colonnes) {
             List(selection: $navigation.rubrique) {
                 ligne(.accueil)
                 Section("Ventes") {
@@ -120,7 +148,15 @@ struct ContentView: View {
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 220)
         } detail: {
-            detail
+            if let assistant = navigation.assistant {
+                AssistantView(assistant: assistant)
+                    .id(assistant.id)
+            } else {
+                detail
+            }
+        }
+        .onChange(of: navigation.assistant?.id) { _, id in
+            withAnimation { colonnes = id == nil ? .all : .detailOnly }
         }
         .environment(navigation)
         .focusedSceneValue(\.navigation, navigation)

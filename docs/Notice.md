@@ -32,9 +32,22 @@ Ces étapes ne sont à faire qu'une fois.
 
 **Mise à jour.** Remplacez simplement l'ancienne application par la nouvelle dans Applications. Vos données sont conservées.
 
-# Accueil
+# Affichage simple (par défaut)
 
-FactuMac s'ouvre sur le **tableau de bord** (⌘1). Chaque carte est cliquable et mène à la rubrique concernée :
+FactuMac s'ouvre sur un **accueil épuré** : une question, « Que veux-tu faire ? », et trois gros boutons.
+
+- **Faire une facture** et **Faire un devis** lancent un **parcours pas à pas** en cinq étapes, une question par écran : pour qui, quoi, quand (ou les conditions du devis), on vérifie, c'est fait. Une barre montre l'avancement, et un panneau à droite rappelle les choix déjà faits. Les réponses habituelles sont déjà cochées : il suffit souvent d'appuyer sur Entrée (Échap revient en arrière).
+- Tout est **enregistré au fur et à mesure** : « Quitter, je reprendrai plus tard » garde le brouillon, que l'accueil propose ensuite de reprendre. « Mode avancé » ouvre le même brouillon dans le formulaire complet (pour un débours, par exemple).
+- À la dernière étape, la facture est émise (ou le devis finalisé) et peut partir par e-mail en un clic.
+- **J'ai été payé** : choisissez la facture réglée, puis saisissez le paiement.
+
+Sous les boutons, **une seule tâche** est mise en avant, la plus urgente : relancer une facture en retard (l'e-mail de relance est préparé dans Mail), déclarer à l'URSSAF, relancer un devis expiré, facturer un devis accepté, terminer un brouillon. **Plus tard** passe à la suivante.
+
+Le sélecteur **Simple / Complet** en haut de l'accueil, ou FactuMac › Réglages…, bascule vers l'affichage complet décrit ci-dessous.
+
+# Accueil complet
+
+En affichage complet, FactuMac s'ouvre sur le **tableau de bord** (⌘1). Chaque carte est cliquable et mène à la rubrique concernée :
 
 - **Encaissé ce mois-ci**, comparé au mois précédent à la même date ;
 - **Encaissé dans l'année**, avec la part du seuil de franchise de TVA et du plafond micro-entreprise déjà atteinte ;

@@ -110,4 +110,34 @@ struct TableauDeBord {
     func recettes(sur periode: PeriodeURSSAF) -> Decimal {
         CalculURSSAF.chiffreAffaires(paiements, periode: periode)
     }
+
+    // MARK: Tâche du jour (mode débutant)
+
+    /// Ce qui demande une action, du plus urgent au moins urgent.
+    func taches(periodicite: PeriodiciteURSSAF, declarees: Set<String>, debutActivite: Date?) -> [Tache] {
+        var t: [Tache] = enRetard.map { .relance($0) }
+        if let p = prochaineDeclaration(periodicite: periodicite, declarees: declarees, debutActivite: debutActivite),
+           p.fin <= jour, !declarees.contains(p.cle) {
+            t.append(.urssaf(p, retard: calendrier.startOfDay(for: jour) > p.echeance))
+        }
+        t += devisARelancer.filter { $0.estExpire(au: jour) }.map { .devisExpire($0) }
+        t += devisAFacturer.map { .aFacturer($0) }
+        t += brouillonsFactures.sorted { $0.dateCreation > $1.dateCreation }.map { .brouillonFacture($0) }
+        t += brouillonsDevis.sorted { $0.dateCreation > $1.dateCreation }.map { .brouillonDevis($0) }
+        // Une déclaration en retard passe avant tout.
+        if let i = t.firstIndex(where: { if case .urssaf(_, true) = $0 { true } else { false } }) {
+            t.insert(t.remove(at: i), at: 0)
+        }
+        return t
+    }
+}
+
+/// Une action proposée sur l'accueil simplifié.
+enum Tache {
+    case relance(Facture)
+    case urssaf(PeriodeURSSAF, retard: Bool)
+    case devisExpire(Devis)
+    case aFacturer(Devis)
+    case brouillonFacture(Facture)
+    case brouillonDevis(Devis)
 }

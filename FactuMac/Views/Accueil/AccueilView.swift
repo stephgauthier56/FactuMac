@@ -14,14 +14,48 @@ struct AccueilView: View {
     @Query private var devis: [Devis]
 
     @State private var nouveauClient = false
+    @AppStorage(Preferences.modeDebutant) private var debutant = true
 
     private var tableau: TableauDeBord {
         TableauDeBord(paiements: paiements, factures: factures, devis: devis)
     }
 
     var body: some View {
+        Group {
+            if debutant {
+                AccueilSimple(tableau: tableau, entreprise: entreprises.first, declarations: declarations)
+            } else {
+                tableauComplet
+            }
+        }
+        .navigationTitle("Accueil")
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Picker("Affichage", selection: $debutant) {
+                    Text("Simple").tag(true)
+                    Text("Complet").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .help("Simple : une question à la fois, parcours pas à pas. Complet : tableau de bord et formulaires détaillés.")
+            }
+            if !debutant {
+                ToolbarItemGroup {
+                    Button { nouveauClient = true } label: { Label("Nouveau client", systemImage: "person.badge.plus") }
+                    Button { navigation.ouvrir(Creation.devis(contexte: contexte)) } label: { Label("Nouveau devis", systemImage: "doc.text") }
+                    Button { navigation.ouvrir(Creation.facture(contexte: contexte)) } label: { Label("Nouvelle facture", systemImage: "doc.richtext") }
+                }
+            }
+        }
+        .sheet(isPresented: $nouveauClient) { ClientFormView(client: nil) }
+        .onAppear {
+            _ = Entreprise.courante(contexte)
+            _ = ParametresFiscaux.pour(tableau.annee, contexte: contexte)
+        }
+    }
+
+    private var tableauComplet: some View {
         let t = tableau
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let e = entreprises.first, !e.nom.isEmpty {
                     Text(salutation(e))
@@ -51,19 +85,6 @@ struct AccueilView: View {
             .padding(20)
             .frame(maxWidth: 1100, alignment: .leading)
             .frame(maxWidth: .infinity)
-        }
-        .navigationTitle("Accueil")
-        .toolbar {
-            ToolbarItemGroup {
-                Button { nouveauClient = true } label: { Label("Nouveau client", systemImage: "person.badge.plus") }
-                Button { navigation.ouvrir(Creation.devis(contexte: contexte)) } label: { Label("Nouveau devis", systemImage: "doc.text") }
-                Button { navigation.ouvrir(Creation.facture(contexte: contexte)) } label: { Label("Nouvelle facture", systemImage: "doc.richtext") }
-            }
-        }
-        .sheet(isPresented: $nouveauClient) { ClientFormView(client: nil) }
-        .onAppear {
-            _ = Entreprise.courante(contexte)
-            _ = ParametresFiscaux.pour(tableau.annee, contexte: contexte)
         }
     }
 

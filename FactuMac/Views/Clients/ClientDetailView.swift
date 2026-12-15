@@ -8,6 +8,7 @@ struct ClientDetailView: View {
     @Environment(Navigation.self) private var navigation
 
     @State private var edition = false
+    @AppStorage(Preferences.modeDebutant) private var simple = true
 
     private var annee: Int { Calendar.current.component(.year, from: Date()) }
 
@@ -93,7 +94,10 @@ struct ClientDetailView: View {
                 HStack {
                     Text("Devis")
                     Spacer()
-                    Button("Nouveau devis") { navigation.ouvrir(Creation.devis(pour: client, contexte: contexte)) }
+                    Button("Nouveau devis") {
+                        if simple { navigation.nouveauDevisGuide(pour: client, contexte: contexte) }
+                        else { navigation.ouvrir(Creation.devis(pour: client, contexte: contexte)) }
+                    }
                         .buttonStyle(.link)
                 }
             }
@@ -119,7 +123,10 @@ struct ClientDetailView: View {
                 HStack {
                     Text("Factures")
                     Spacer()
-                    Button("Nouvelle facture") { navigation.ouvrir(Creation.facture(pour: client, contexte: contexte)) }
+                    Button("Nouvelle facture") {
+                        if simple { navigation.nouvelleFactureGuidee(pour: client, contexte: contexte) }
+                        else { navigation.ouvrir(Creation.facture(pour: client, contexte: contexte)) }
+                    }
                         .buttonStyle(.link)
                 }
             }

@@ -196,7 +196,11 @@ struct FacturesListeView: View {
     }
 
     private func nouvelle() {
-        navigation.factureOuverte = Creation.facture(contexte: contexte)
+        if UserDefaults.standard.object(forKey: Preferences.modeDebutant) as? Bool ?? true {
+            navigation.nouvelleFactureGuidee(contexte: contexte)
+        } else {
+            navigation.factureOuverte = Creation.facture(contexte: contexte)
+        }
     }
 
     /// Vérifie que la facture est complète avant de demander confirmation.
