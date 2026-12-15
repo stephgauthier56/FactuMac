@@ -19,7 +19,6 @@ private struct FactureEditeur: View {
     @Bindable var facture: Facture
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
-    @Query(sort: \Client.raisonSociale) private var clients: [Client]
 
     @State private var apercu: Data?
     @State private var erreur: AlerteErreur?
@@ -33,13 +32,7 @@ private struct FactureEditeur: View {
     var body: some View {
         Form {
             Section {
-                Picker("Client", selection: $facture.client) {
-                    Text("Choisir…").tag(Client?.none)
-                    ForEach(clients.sorted { $0.nomAffiche.localizedStandardCompare($1.nomAffiche) == .orderedAscending }) {
-                        Text($0.nomAffiche).tag(Client?.some($0))
-                    }
-                }
-                .disabled(facture.devis != nil || facture.type == .avoir)
+                ChoixClient(client: $facture.client, desactive: facture.devis != nil || facture.type == .avoir)
                 TextField("Objet", text: $facture.objet)
                 if let devis = facture.devis {
                     LabeledContent("Devis") {
@@ -141,6 +134,7 @@ private struct FactureEmise: View {
     @State private var export = false
     @State private var saisie = false
     @State private var aAnnuler: Paiement?
+    @State private var erreur: AlerteErreur?
 
     var body: some View {
         HSplitView {
@@ -206,6 +200,12 @@ private struct FactureEmise: View {
                 }
 
                 Section {
+                    Button("Envoyer par e-mail…") {
+                        do { try EnvoiCourriel.envoyer(facture: facture, entreprise: .courante(contexte)) }
+                        catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                    }
+                    .disabled(facture.pdf == nil)
+                    .help("Ouvre Mail avec le PDF en pièce jointe")
                     Button("Enregistrer le PDF…") { export = true }.disabled(facture.pdf == nil)
                     if facture.type != .avoir {
                         Button("Créer un avoir") {
@@ -226,6 +226,11 @@ private struct FactureEmise: View {
         .fileExporter(isPresented: $export, document: FichierPDF(donnees: facture.pdf ?? Data()), contentType: .pdf,
                       defaultFilename: ContenuDocument(facture: facture, entreprise: .courante(contexte)).nomFichier) { _ in }
         .sheet(isPresented: $saisie) { SaisiePaiementView(facture: facture) }
+        .alert("Envoi impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(erreur?.message ?? "")
+        }
         .confirmationDialog("Annuler cet encaissement ?", isPresented: Binding(
             get: { aAnnuler != nil }, set: { if !$0 { aAnnuler = nil } }
         ), titleVisibility: .visible) {

@@ -18,7 +18,6 @@ struct DevisDetailView: View {
 private struct DevisEditeur: View {
     @Bindable var devis: Devis
     @Environment(\.modelContext) private var contexte
-    @Query(sort: \Client.raisonSociale) private var clients: [Client]
 
     @State private var apercu: Data?
     @State private var erreur: AlerteErreur?
@@ -26,12 +25,7 @@ private struct DevisEditeur: View {
     var body: some View {
         Form {
             Section("Client et objet") {
-                Picker("Client", selection: $devis.client) {
-                    Text("Choisir…").tag(Client?.none)
-                    ForEach(clients.sorted { $0.nomAffiche.localizedStandardCompare($1.nomAffiche) == .orderedAscending }) {
-                        Text($0.nomAffiche).tag(Client?.some($0))
-                    }
-                }
+                ChoixClient(client: $devis.client)
                 TextField("Objet", text: $devis.objet, prompt: Text("Ex. Création du site vitrine"))
                 TextField("Délai d'exécution", text: $devis.delaiExecution, prompt: Text("Ex. 4 semaines après acceptation"))
             }
@@ -112,6 +106,7 @@ private struct DevisFige: View {
     @Environment(Navigation.self) private var navigation
 
     @State private var export = false
+    @State private var erreur: AlerteErreur?
 
     private var entreprise: Entreprise { .courante(contexte) }
     private var factures: [Facture] { devis.factures.sorted { $0.dateCreation < $1.dateCreation } }
@@ -143,6 +138,14 @@ private struct DevisFige: View {
                     .labelsHidden()
                     if let date = devis.dateAcceptation {
                         LabeledContent("Accepté le", value: date.formatted(date: .long, time: .omitted))
+                    }
+                    if devis.statut == .envoye {
+                        LabeledContent("Valable jusqu'au") {
+                            HStack(spacing: 6) {
+                                Text(devis.dateFinValidite.formatted(date: .long, time: .omitted))
+                                if devis.estExpire() { StatutDevisBadge(statut: devis.statut, expire: true) }
+                            }
+                        }
                     }
                     LabeledContent("Total", value: Montant.texte(devis.totaux.total))
                     if devis.pourcentageAcompte > 0 {
@@ -179,6 +182,12 @@ private struct DevisFige: View {
                 }
 
                 Section {
+                    Button("Envoyer par e-mail…") {
+                        do { try EnvoiCourriel.envoyer(devis: devis, entreprise: entreprise) }
+                        catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                    }
+                    .disabled(devis.pdf == nil)
+                    .help("Ouvre Mail avec le PDF en pièce jointe")
                     Button("Enregistrer le PDF…") { export = true }.disabled(devis.pdf == nil)
                     Button("Dupliquer en nouveau devis") {
                         navigation.devisOuvert = Conversion.dupliquer(devis, entreprise: entreprise, contexte: contexte)
@@ -199,6 +208,11 @@ private struct DevisFige: View {
         .navigationTitle("Devis \(devis.numero ?? "")")
         .fileExporter(isPresented: $export, document: FichierPDF(donnees: devis.pdf ?? Data()), contentType: .pdf,
                       defaultFilename: ContenuDocument(devis: devis, entreprise: entreprise).nomFichier) { _ in }
+        .alert("Envoi impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(erreur?.message ?? "")
+        }
     }
 }
 

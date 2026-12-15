@@ -3,12 +3,14 @@ import SwiftData
 
 struct ClientsView: View {
     @Environment(\.modelContext) private var contexte
+    @Environment(Navigation.self) private var navigation
     @Query(sort: \Client.raisonSociale) private var clients: [Client]
 
     @State private var selection: Set<Client.ID> = []
     @State private var recherche = ""
     @State private var edition: EditionClient?
     @State private var aSupprimer: [Client] = []
+    @State private var fiche: Client?
 
     /// Ouverture du formulaire : `client` vaut nil pour une création.
     struct EditionClient: Identifiable {
@@ -31,6 +33,13 @@ struct ClientsView: View {
     }
 
     var body: some View {
+        NavigationStack {
+            liste
+                .navigationDestination(item: $fiche) { ClientDetailView(client: $0) }
+        }
+    }
+
+    private var liste: some View {
         Table(clientsFiltres, selection: $selection) {
             TableColumn("Nom") { client in
                 VStack(alignment: .leading, spacing: 2) {
@@ -57,9 +66,17 @@ struct ClientsView: View {
                 Text(client.email)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            BarreResume(texte: clientsFiltres.count > 1 ? "\(clientsFiltres.count) clients" : "\(clientsFiltres.count) client")
+        }
         .contextMenu(forSelectionType: Client.ID.self) { ids in
-            if ids.count == 1 {
-                Button("Modifier…") { ouvrir(ids) }
+            if ids.count == 1, let client = clients.first(where: { $0.id == ids.first }) {
+                Button("Ouvrir la fiche") { fiche = client }
+                Button("Modifier…") { edition = EditionClient(client: client) }
+                Divider()
+                Button("Nouveau devis") { navigation.ouvrir(Creation.devis(pour: client, contexte: contexte)) }
+                Button("Nouvelle facture") { navigation.ouvrir(Creation.facture(pour: client, contexte: contexte)) }
+                Divider()
             }
             if !ids.isEmpty {
                 let choisis = clients.filter { ids.contains($0.id) }
@@ -120,11 +137,12 @@ struct ClientsView: View {
 
     private func ouvrir(_ ids: Set<Client.ID>) {
         guard ids.count == 1, let id = ids.first, let client = clients.first(where: { $0.id == id }) else { return }
-        edition = EditionClient(client: client)
+        fiche = client
     }
 }
 
 #Preview {
     ClientsView()
+        .environment(Navigation())
         .modelContainer(for: SchemaFactuMac.modeles, inMemory: true)
 }

@@ -26,6 +26,7 @@ struct FactuMacApp: App {
                 .environment(bases)
         }
         .commands {
+            CommandesNavigation()
             CommandGroup(after: .appInfo) {
                 Button("Rechercher les mises à jour…") { maj.verifierMaintenant() }
                     .disabled(!maj.peutVerifier)

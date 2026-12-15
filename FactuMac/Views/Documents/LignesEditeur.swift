@@ -10,6 +10,7 @@ struct LignesEditeur: View {
     let deplacer: (Ligne, Int) -> Void
 
     @State private var mandats = false
+    @State private var aide = false
     @Query(sort: \Article.reference) private var articles: [Article]
 
     var body: some View {
@@ -27,6 +28,20 @@ struct LignesEditeur: View {
         } header: {
             HStack {
                 Text("Lignes")
+                Button {
+                    aide = true
+                } label: {
+                    Image(systemName: "info.circle")
+                }
+                .buttonStyle(.borderless)
+                .help("Frais refacturés ou débours ?")
+                .popover(isPresented: $aide, arrowEdge: .bottom) {
+                    Text("Les frais refacturés (achat à votre nom) entrent dans le chiffre d'affaires.\n\nUn débours exige une facture du fournisseur au nom du client et un mandat signé ; il est exclu du CA et des cotisations.")
+                        .font(.callout)
+                        .frame(width: 320, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding()
+                }
                 Spacer()
                 Menu {
                     Button("Prestation") { ajouter(.prestation) }
@@ -41,10 +56,6 @@ struct LignesEditeur: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
             }
-        } footer: {
-            Text("Les frais refacturés (achat à votre nom) entrent dans le chiffre d'affaires. Un débours exige une facture du fournisseur au nom du client et un mandat signé ; il est exclu du CA et des cotisations.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
         .sheet(isPresented: $mandats) {
             if let client { MandatsView(client: client) }
