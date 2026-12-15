@@ -36,11 +36,17 @@ struct AssistantView: View {
                 .padding(.vertical, 32)
                 .frame(maxWidth: .infinity, alignment: etape == 5 ? .center : .leading)
             }
+            .id(etape) // chaque étape s'ouvre en haut de page
             if etape < 5 { piedDePage }
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .navigationTitle(etape == 5 ? "C'est fait" : (document.estDevis ? "Nouveau devis" : "Nouvelle facture"))
         .onAppear { etape = document.estTermine ? 5 : assistant.etapeInitiale }
+        // « Enregistré automatiquement » : à chaque étape et après chaque modification du montant ou des lignes.
+        .onChange(of: etape) { enregistrer() }
+        .onChange(of: document.lignes.count) { enregistrer() }
+        .onChange(of: document.total) { enregistrer() }
+        .onDisappear { enregistrer() }
         .sheet(item: Binding(get: { apercu.map { DonneesApercu(donnees: $0) } }, set: { apercu = $0?.donnees })) {
             FeuilleApercu(donnees: $0.donnees, nomFichier: document.contenu(entreprise).nomFichier)
         }
@@ -194,6 +200,11 @@ struct AssistantView: View {
         }
     }
 
+    private func enregistrer() {
+        guard contexte.hasChanges else { return }
+        do { try contexte.save() } catch { erreur = AlerteErreur(message: error.localizedDescription) }
+    }
+
     private func quitter() {
         document.supprimerSiVide(contexte: contexte)
         navigation.assistant = nil
@@ -201,11 +212,8 @@ struct AssistantView: View {
     }
 
     private func modeAvance() {
-        navigation.assistant = nil
-        switch document {
-        case .facture(let f): navigation.ouvrir(f)
-        case .devis(let d): navigation.ouvrir(d)
-        }
+        enregistrer()
+        navigation.modeAvanceDemande = true
     }
 }
 

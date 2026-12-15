@@ -62,6 +62,9 @@ final class Navigation {
 
     /// Parcours pas à pas en cours (mode débutant) ; la barre latérale est masquée pendant ce temps.
     var assistant: Assistant?
+    /// « Mode avancé » : la fenêtre rétablit d'abord la barre latérale, puis ouvre le brouillon dans le formulaire
+    /// complet. Ouvert plus tôt, son affichage serait annulé par le changement de colonnes.
+    var modeAvanceDemande = false
     /// Rubrique demandée par le menu « Aller » : la fenêtre ferme d'abord le parcours en cours.
     var demande: Rubrique?
 
@@ -170,6 +173,20 @@ struct ContentView: View {
         }
         .onChange(of: navigation.assistant?.id) { _, id in
             withAnimation { colonnes = id == nil ? .all : .detailOnly }
+        }
+        .onChange(of: navigation.modeAvanceDemande) { _, demande in
+            guard demande, let document = navigation.assistant?.document else { return }
+            navigation.modeAvanceDemande = false
+            withAnimation { colonnes = .all }
+            Task {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard navigation.assistant != nil else { return }
+                navigation.assistant = nil
+                switch document {
+                case .facture(let f): navigation.ouvrir(f)
+                case .devis(let d): navigation.ouvrir(d)
+                }
+            }
         }
         .onChange(of: navigation.rubrique) {
             // Rubrique choisie dans la barre latérale pendant un parcours : on le quitte.

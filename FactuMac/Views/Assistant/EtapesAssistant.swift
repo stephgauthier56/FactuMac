@@ -172,35 +172,46 @@ private struct LigneAssistant: View {
                     .accessibilityLabel("Retirer cette ligne")
                     .help("Retirer cette ligne")
             }
-            HStack(spacing: 12) {
-                Text(ligne.unite.isEmpty ? "Quantité" : "Nombre (\(ligne.unite))").foregroundStyle(.secondary)
-                Button { if ligne.quantite > 1 { ligne.quantite -= 1 } } label: {
-                    Image(systemName: "minus").frame(width: 28, height: 28)
+            // Sur une ligne si la place suffit, sinon quantité puis prix en dessous.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { quantite; Spacer(minLength: 12); prix }
+                VStack(spacing: 10) {
+                    HStack(spacing: 12) { quantite; Spacer(minLength: 0) }
+                    HStack(spacing: 12) { prix; Spacer(minLength: 0) }
                 }
-                .accessibilityLabel("Un de moins")
-                .disabled(ligne.quantite <= 1)
-                Text(ligne.quantite.formatted()).font(.title3.weight(.bold)).monospacedDigit().frame(minWidth: 30)
-                Button { ligne.quantite += 1 } label: {
-                    Image(systemName: "plus").frame(width: 28, height: 28)
-                }
-                .accessibilityLabel("Un de plus")
-                Spacer()
-                Text("Prix").foregroundStyle(.secondary)
-                TextField("Prix", value: $ligne.prixUnitaire, format: Montant.style)
-                    .textFieldStyle(.roundedBorder)
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 110)
-                Text(Montant.texte(ligne.montant))
-                    .font(.title3.weight(.bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .fixedSize()
-                    .frame(minWidth: 100, alignment: .trailing)
             }
         }
         .padding(16)
         .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.secondary.opacity(0.25)) }
+    }
+
+    @ViewBuilder private var quantite: some View {
+        Text(ligne.unite.isEmpty ? "Quantité" : "Nombre (\(ligne.unite))").foregroundStyle(.secondary).fixedSize()
+        Button { if ligne.quantite > 1 { ligne.quantite -= 1 } } label: {
+            Image(systemName: "minus").frame(width: 28, height: 28)
+        }
+        .accessibilityLabel("Un de moins")
+        .disabled(ligne.quantite <= 1)
+        Text(ligne.quantite.formatted()).font(.title3.weight(.bold)).monospacedDigit().frame(minWidth: 30)
+        Button { ligne.quantite += 1 } label: {
+            Image(systemName: "plus").frame(width: 28, height: 28)
+        }
+        .accessibilityLabel("Un de plus")
+    }
+
+    @ViewBuilder private var prix: some View {
+        Text("Prix").foregroundStyle(.secondary).fixedSize()
+        TextField("Prix", value: $ligne.prixUnitaire, format: Montant.style)
+            .textFieldStyle(.roundedBorder)
+            .multilineTextAlignment(.trailing)
+            .frame(width: 110)
+        Text(Montant.texte(ligne.montant))
+            .font(.title3.weight(.bold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: 100, alignment: .trailing)
     }
 }
 
