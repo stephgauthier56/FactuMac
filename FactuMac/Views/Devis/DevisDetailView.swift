@@ -121,7 +121,7 @@ private struct DevisFige: View {
                     ContentUnavailableView("PDF indisponible", systemImage: "doc")
                 }
             }
-            .frame(minWidth: 420)
+            .frame(minWidth: 370)
 
             Form {
                 Section("Statut") {

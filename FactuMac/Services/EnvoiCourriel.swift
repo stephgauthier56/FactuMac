@@ -45,6 +45,23 @@ enum EnvoiCourriel {
                     corps: corps(contact: facture.client?.nomContact ?? "", phrase: phrase, entreprise: entreprise))
     }
 
+    /// Relance polie d'une facture échue, avec la facture en pièce jointe.
+    static func relancer(facture: Facture, entreprise: Entreprise) throws {
+        let numero = facture.numero ?? ""
+        let date = facture.dateEmission.formatted(date: .long, time: .omitted)
+        let echeance = facture.dateEcheance.formatted(date: .long, time: .omitted)
+        var phrase = "Sauf erreur de ma part, la facture \(numero) du \(date), arrivée à échéance le \(echeance), "
+        phrase += facture.montantEncaisse > 0
+            ? "n'a été réglée qu'en partie : il reste \(Montant.texte(facture.resteDu)) à payer."
+            : "d'un montant de \(Montant.texte(facture.resteDu)), n'a pas encore été réglée."
+        phrase += "\n\nVous la trouverez de nouveau ci-jointe. Si le paiement est en cours, merci de ne pas tenir compte de ce message."
+        try envoyer(pdf: facture.pdf,
+                    nomFichier: ContenuDocument(facture: facture, entreprise: entreprise).nomFichier,
+                    destinataire: facture.client?.email ?? "",
+                    sujet: "Rappel : facture \(numero) en attente de paiement",
+                    corps: corps(contact: facture.client?.nomContact ?? "", phrase: phrase, entreprise: entreprise))
+    }
+
     private static func corps(contact: String, phrase: String, entreprise: Entreprise) -> String {
         let salutation = contact.isEmpty ? "Bonjour," : "Bonjour \(contact),"
         let nom = entreprise.nomCommercial.isEmpty ? entreprise.nom : entreprise.nomCommercial

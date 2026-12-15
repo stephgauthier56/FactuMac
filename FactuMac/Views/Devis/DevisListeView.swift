@@ -158,7 +158,11 @@ struct DevisListeView: View {
     }
 
     private func nouveau() {
-        navigation.devisOuvert = Creation.devis(contexte: contexte)
+        if UserDefaults.standard.object(forKey: Preferences.modeDebutant) as? Bool ?? true {
+            navigation.nouveauDevisGuide(contexte: contexte)
+        } else {
+            navigation.devisOuvert = Creation.devis(contexte: contexte)
+        }
     }
 }
 

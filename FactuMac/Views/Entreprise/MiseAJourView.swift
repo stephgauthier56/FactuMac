@@ -3,10 +3,18 @@ import SwiftUI
 /// Réglages de mise à jour, dans la fenêtre Réglages de l'app (⌘,).
 struct MiseAJourView: View {
     @Environment(MiseAJour.self) private var maj
+    @AppStorage(Preferences.modeDebutant) private var simple = true
 
     var body: some View {
         @Bindable var maj = maj
         Form {
+            Section {
+                Toggle("Affichage simple", isOn: $simple)
+            } header: {
+                Text("Interface")
+            } footer: {
+                Text("Accueil épuré et création des factures et devis pas à pas, une question à la fois. Le formulaire complet reste accessible par « Mode avancé ».")
+            }
             Section("Mises à jour") {
                 Toggle("Rechercher automatiquement les mises à jour", isOn: $maj.verificationAutomatique)
                 Toggle("Accepter les pré-versions", isOn: $maj.accepterPreversions)

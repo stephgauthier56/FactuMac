@@ -1,5 +1,5 @@
 ---
-title: "FactuMac 0.6.0 — Notice d'utilisation"
+title: "FactuMac 0.7.0 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
 date: "Version préliminaire, décembre 2026"
 lang: fr
@@ -11,15 +11,15 @@ FactuMac est une application macOS de facturation pour une micro-entreprise en p
 
 Toutes les données restent sur votre Mac. Aucune connexion n'est nécessaire, sauf pour rechercher une entreprise par son SIRET (annuaire public des entreprises, sans compte ni clé).
 
-**Se déplacer.** ⌘1 à ⌘8 ouvrent les rubriques dans l'ordre de la barre latérale (menu **Aller**), et FactuMac rouvre la dernière rubrique utilisée. Dans la barre latérale, le nombre à côté de **Devis** indique les devis en attente de réponse, et celui à côté de **Paiements** les factures à encaisser.
+**Se déplacer.** ⌘1 à ⌘9 ouvrent les rubriques dans l'ordre de la barre latérale (menu **Aller**). Dans la barre latérale, le nombre à côté de **Devis** indique les devis en attente de réponse, et celui à côté de **Paiements** les factures à encaisser.
 
-La version 0.6.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
+La version 0.7.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
 
 # Installation
 
 **Configuration requise :** macOS 15 (Sequoia) ou plus récent, Mac Apple Silicon ou Intel.
 
-1. Ouvrez le fichier `FactuMac-0.6.0.dmg`.
+1. Ouvrez le fichier `FactuMac-0.7.0.dmg`.
 2. Glissez **FactuMac** sur le dossier **Applications**.
 3. Éjectez le disque FactuMac.
 
@@ -31,6 +31,31 @@ La version 0.6.0 est une **pré-version** : gardez une copie de vos factures PDF
 Ces étapes ne sont à faire qu'une fois.
 
 **Mise à jour.** Remplacez simplement l'ancienne application par la nouvelle dans Applications. Vos données sont conservées.
+
+# Affichage simple (par défaut)
+
+FactuMac s'ouvre sur un **accueil épuré** : une question, « Que veux-tu faire ? », et trois gros boutons.
+
+- **Faire une facture** et **Faire un devis** lancent un **parcours pas à pas** en cinq étapes, une question par écran : pour qui, quoi, quand (ou les conditions du devis), on vérifie, c'est fait. Une barre montre l'avancement, et un panneau à droite rappelle les choix déjà faits. Les réponses habituelles sont déjà cochées : il suffit souvent d'appuyer sur Entrée (Échap revient en arrière).
+- Tout est **enregistré au fur et à mesure** : « Quitter, je reprendrai plus tard » garde le brouillon, que l'accueil propose ensuite de reprendre. « Mode avancé » ouvre le même brouillon dans le formulaire complet (pour un débours, par exemple).
+- À la dernière étape, la facture est émise (ou le devis finalisé) et peut partir par e-mail en un clic.
+- **J'ai été payé** : choisissez la facture réglée, puis saisissez le paiement.
+
+Sous les boutons, **une seule tâche** est mise en avant, la plus urgente : relancer une facture en retard (l'e-mail de relance est préparé dans Mail), déclarer à l'URSSAF, relancer un devis expiré, facturer un devis accepté, terminer un brouillon. **Plus tard** passe à la suivante.
+
+Le sélecteur **Simple / Complet** en haut de l'accueil, ou FactuMac › Réglages…, bascule vers l'affichage complet décrit ci-dessous.
+
+# Accueil complet
+
+En affichage complet, FactuMac s'ouvre sur le **tableau de bord** (⌘1). Chaque carte est cliquable et mène à la rubrique concernée :
+
+- **Encaissé ce mois-ci**, comparé au mois précédent à la même date ;
+- **Encaissé dans l'année**, avec la part du seuil de franchise de TVA et du plafond micro-entreprise déjà atteinte ;
+- **Prochaine déclaration URSSAF** : la plus ancienne période terminée non déclarée (sinon la période en cours), son chiffre d'affaires, les cotisations estimées et la date limite ;
+- **À encaisser** : total dû et part en retard ;
+- un graphique des recettes de chaque mois de l'année.
+
+En dessous, les listes d'actions : factures en retard, devis en attente de réponse (expirés en premier), devis acceptés pas encore facturés, brouillons à terminer. Un clic ouvre le document. La barre d'outils crée un client, un devis ou une facture.
 
 # Premiers pas : Mon entreprise
 
@@ -213,7 +238,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.6.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.7.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
 - **Registre des achats :** pas encore disponible. Tenez-le à part en attendant.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).

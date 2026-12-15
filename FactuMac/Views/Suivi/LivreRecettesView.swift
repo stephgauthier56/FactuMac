@@ -47,7 +47,7 @@ struct LivreRecettesView: View {
                                            description: Text("Les encaissements saisis dans Paiements apparaissent ici, à leur date de réception."))
                 }
             }
-            .frame(minWidth: 520)
+            .frame(minWidth: 390)
 
             Form {
                 Section {
