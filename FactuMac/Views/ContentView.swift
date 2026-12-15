@@ -2,12 +2,13 @@ import SwiftUI
 import SwiftData
 
 enum Rubrique: String, CaseIterable, Identifiable, Hashable {
-    case clients, catalogue, devis, factures, paiements, livreRecettes, urssaf, entreprise
+    case accueil, clients, catalogue, devis, factures, paiements, livreRecettes, urssaf, entreprise
 
     var id: Self { self }
 
     var titre: String {
         switch self {
+        case .accueil: "Accueil"
         case .clients: "Clients"
         case .catalogue: "Catalogue"
         case .devis: "Devis"
@@ -21,6 +22,7 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
 
     var symbole: String {
         switch self {
+        case .accueil: "house"
         case .clients: "person.2"
         case .catalogue: "shippingbox"
         case .devis: "doc.text"
@@ -34,7 +36,7 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
 
     var estDisponible: Bool { true }
 
-    /// Raccourci clavier : ⌘1 à ⌘8, dans l'ordre de la barre latérale.
+    /// Raccourci clavier : ⌘1 à ⌘9, dans l'ordre de la barre latérale.
     var raccourci: KeyEquivalent {
         KeyEquivalent(Character(String((Rubrique.allCases.firstIndex(of: self) ?? 0) + 1)))
     }
@@ -43,10 +45,8 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
 /// État de navigation partagé, pour ouvrir une facture depuis un devis par exemple.
 @Observable
 final class Navigation {
-    /// Dernière rubrique ouverte, retrouvée au lancement suivant.
-    var rubrique: Rubrique? = Rubrique(rawValue: UserDefaults.standard.string(forKey: "rubrique") ?? "") ?? .clients {
-        didSet { UserDefaults.standard.set(rubrique?.rawValue, forKey: "rubrique") }
-    }
+    /// L'app s'ouvre sur le tableau de bord.
+    var rubrique: Rubrique? = .accueil
     var devisOuvert: Devis?
     var factureOuverte: Facture?
 
@@ -65,7 +65,7 @@ extension FocusedValues {
     @Entry var navigation: Navigation?
 }
 
-/// Menu « Aller » : ⌘1 à ⌘8 pour passer d'une rubrique à l'autre.
+/// Menu « Aller » : ⌘1 à ⌘9 pour passer d'une rubrique à l'autre.
 struct CommandesNavigation: Commands {
     @FocusedValue(\.navigation) private var navigation
 
@@ -101,6 +101,7 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $navigation.rubrique) {
+                ligne(.accueil)
                 Section("Ventes") {
                     ForEach([Rubrique.clients, .catalogue, .devis, .factures]) { ligne($0) }
                 }
@@ -128,6 +129,8 @@ struct ContentView: View {
     @ViewBuilder private var detail: some View {
         Group {
             switch navigation.rubrique {
+            case .accueil?:
+                AccueilView()
             case .clients?:
                 ClientsView()
             case .catalogue?:

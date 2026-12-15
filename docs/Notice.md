@@ -1,5 +1,5 @@
 ---
-title: "FactuMac 0.6.0 — Notice d'utilisation"
+title: "FactuMac 0.7.0 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
 date: "Version préliminaire, décembre 2026"
 lang: fr
@@ -11,15 +11,15 @@ FactuMac est une application macOS de facturation pour une micro-entreprise en p
 
 Toutes les données restent sur votre Mac. Aucune connexion n'est nécessaire, sauf pour rechercher une entreprise par son SIRET (annuaire public des entreprises, sans compte ni clé).
 
-**Se déplacer.** ⌘1 à ⌘8 ouvrent les rubriques dans l'ordre de la barre latérale (menu **Aller**), et FactuMac rouvre la dernière rubrique utilisée. Dans la barre latérale, le nombre à côté de **Devis** indique les devis en attente de réponse, et celui à côté de **Paiements** les factures à encaisser.
+**Se déplacer.** ⌘1 à ⌘9 ouvrent les rubriques dans l'ordre de la barre latérale (menu **Aller**). Dans la barre latérale, le nombre à côté de **Devis** indique les devis en attente de réponse, et celui à côté de **Paiements** les factures à encaisser.
 
-La version 0.6.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
+La version 0.7.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
 
 # Installation
 
 **Configuration requise :** macOS 15 (Sequoia) ou plus récent, Mac Apple Silicon ou Intel.
 
-1. Ouvrez le fichier `FactuMac-0.6.0.dmg`.
+1. Ouvrez le fichier `FactuMac-0.7.0.dmg`.
 2. Glissez **FactuMac** sur le dossier **Applications**.
 3. Éjectez le disque FactuMac.
 
@@ -31,6 +31,18 @@ La version 0.6.0 est une **pré-version** : gardez une copie de vos factures PDF
 Ces étapes ne sont à faire qu'une fois.
 
 **Mise à jour.** Remplacez simplement l'ancienne application par la nouvelle dans Applications. Vos données sont conservées.
+
+# Accueil
+
+FactuMac s'ouvre sur le **tableau de bord** (⌘1). Chaque carte est cliquable et mène à la rubrique concernée :
+
+- **Encaissé ce mois-ci**, comparé au mois précédent à la même date ;
+- **Encaissé dans l'année**, avec la part du seuil de franchise de TVA et du plafond micro-entreprise déjà atteinte ;
+- **Prochaine déclaration URSSAF** : la plus ancienne période terminée non déclarée (sinon la période en cours), son chiffre d'affaires, les cotisations estimées et la date limite ;
+- **À encaisser** : total dû et part en retard ;
+- un graphique des recettes de chaque mois de l'année.
+
+En dessous, les listes d'actions : factures en retard, devis en attente de réponse (expirés en premier), devis acceptés pas encore facturés, brouillons à terminer. Un clic ouvre le document. La barre d'outils crée un client, un devis ou une facture.
 
 # Premiers pas : Mon entreprise
 
@@ -213,7 +225,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.6.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.7.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
 - **Registre des achats :** pas encore disponible. Tenez-le à part en attendant.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).
