@@ -62,6 +62,8 @@ final class Navigation {
 
     /// Parcours pas à pas en cours (mode débutant) ; la barre latérale est masquée pendant ce temps.
     var assistant: Assistant?
+    /// Rubrique demandée par le menu « Aller » : la fenêtre ferme d'abord le parcours en cours.
+    var demande: Rubrique?
 
     @MainActor func nouvelleFactureGuidee(pour client: Client? = nil, contexte: ModelContext) {
         let f = Creation.facture(pour: client, contexte: contexte)
@@ -78,9 +80,20 @@ final class Navigation {
         assistant = Assistant(document: .devis(Creation.devis(pour: client, contexte: contexte)), etapeInitiale: client == nil ? 1 : 2)
     }
 
-    /// Reprend un brouillon dans le parcours : au récapitulatif s'il a déjà un client.
+    /// Reprend un brouillon dans le parcours, à la première étape incomplète.
+    /// Acomptes, soldes et avoirs ont leurs propres règles : ils s'ouvrent dans le formulaire complet.
     @MainActor func reprendre(_ document: DocumentAssistant) {
-        assistant = Assistant(document: document, etapeInitiale: document.client == nil ? 1 : 4)
+        if case .facture(let f) = document, f.type != .standard {
+            ouvrir(f)
+            return
+        }
+        assistant = Assistant(document: document, etapeInitiale: document.etapeDeReprise)
+    }
+
+    /// Ferme le parcours pas à pas ; un brouillon resté vide est supprimé.
+    @MainActor func fermerAssistant(contexte: ModelContext) {
+        assistant?.document.supprimerSiVide(contexte: contexte)
+        assistant = nil
     }
 }
 
@@ -96,8 +109,7 @@ struct CommandesNavigation: Commands {
         CommandMenu("Aller") {
             ForEach(Rubrique.allCases) { r in
                 Button(r.titre) {
-                    navigation?.assistant = nil
-                    navigation?.rubrique = r
+                    navigation?.demande = r
                 }
                     .keyboardShortcut(r.raccourci, modifiers: .command)
                     .disabled(navigation == nil)
@@ -109,6 +121,7 @@ struct CommandesNavigation: Commands {
 struct ContentView: View {
     @State private var navigation = Navigation()
     @Environment(GestionBases.self) private var bases
+    @Environment(\.modelContext) private var contexte
     @Query(filter: #Predicate<Facture> { $0.estEmise }) private var facturesEmises: [Facture]
     @Query(filter: #Predicate<Devis> { $0.statutRaw == "envoye" }) private var devisEnvoyes: [Devis]
 
@@ -157,6 +170,16 @@ struct ContentView: View {
         }
         .onChange(of: navigation.assistant?.id) { _, id in
             withAnimation { colonnes = id == nil ? .all : .detailOnly }
+        }
+        .onChange(of: navigation.rubrique) {
+            // Rubrique choisie dans la barre latérale pendant un parcours : on le quitte.
+            if navigation.assistant != nil { navigation.fermerAssistant(contexte: contexte) }
+        }
+        .onChange(of: navigation.demande) { _, r in
+            guard let r else { return }
+            navigation.fermerAssistant(contexte: contexte)
+            navigation.rubrique = r
+            navigation.demande = nil
         }
         .environment(navigation)
         .focusedSceneValue(\.navigation, navigation)

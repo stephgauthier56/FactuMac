@@ -128,6 +128,12 @@ enum DocumentAssistant {
         }
     }
 
+    /// Première étape incomplète : 1 sans client, 2 sans prestation décrite, sinon 4 (on vérifie).
+    var etapeDeReprise: Int {
+        if client == nil { return 1 }
+        return lignes.contains { !$0.designation.trimmingCharacters(in: .whitespaces).isEmpty } ? 4 : 2
+    }
+
     /// Supprime les lignes laissées vides.
     func nettoyer(contexte: ModelContext) {
         for l in lignes where l.designation.trimmingCharacters(in: .whitespaces).isEmpty && l.prixUnitaire == 0 {

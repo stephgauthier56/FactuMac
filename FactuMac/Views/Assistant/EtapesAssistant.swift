@@ -84,8 +84,11 @@ struct EtapePrestations: View {
     @Query(filter: #Predicate<Article> { !$0.archive }, sort: \Article.reference) private var articles: [Article]
     @State private var aide = false
 
-    /// Articles les plus utilisés d'abord (dans les documents existants).
-    private var habituels: [Article] {
+    /// Articles les plus utilisés d'abord (dans les documents existants). Calculé une seule fois à l'ouverture
+    /// de l'étape : l'ordre ne doit pas bouger quand on en choisit un.
+    @State private var habituels: [Article] = []
+
+    private func classerHabituels() -> [Article] {
         let utilises = articles.filter { $0.type != .debours }
         let lignes = (try? contexte.fetch(FetchDescriptor<Ligne>())) ?? []
         let compte = Dictionary(grouping: lignes, by: { Catalogue.normaliser($0.referenceArticle) }).mapValues(\.count)
@@ -98,6 +101,7 @@ struct EtapePrestations: View {
         QuestionAssistant(question: document.estDevis ? "Que proposes-tu à ce client ?" : "Qu'as-tu fait pour ce client ?",
                           aide: articles.isEmpty ? "Décris ta prestation et indique son prix."
                                                  : "Choisis dans ta liste. Le prix est déjà rempli, tu peux le changer.")
+            .onAppear { habituels = classerHabituels() }
         if !habituels.isEmpty {
             Text("Tes prestations habituelles").font(.callout).foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
@@ -111,7 +115,7 @@ struct EtapePrestations: View {
         }
 
         if !lignes.isEmpty {
-            Text(lignes.count > 1 ? "Ce que tu factures" : "Ce que tu factures").font(.callout).foregroundStyle(.secondary)
+            Text(document.estDevis ? "Ce que tu proposes" : "Ce que tu factures").font(.callout).foregroundStyle(.secondary)
             VStack(spacing: 10) {
                 ForEach(lignes) { l in
                     LigneAssistant(ligne: l, seule: lignes.count == 1) {
@@ -324,9 +328,39 @@ struct FlowPastilles<Contenu: View>: View {
     @ViewBuilder let contenu: () -> Contenu
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { contenu() }
-            VStack(alignment: .leading, spacing: 10) { contenu() }
+        MiseEnLigne(espace: 10) { contenu() }
+    }
+}
+
+/// Place les éléments à la suite, et passe à la ligne quand la largeur est atteinte.
+private struct MiseEnLigne: Layout {
+    let espace: CGFloat
+
+    private func placer(_ vues: Subviews, largeur: CGFloat) -> (points: [CGPoint], taille: CGSize) {
+        var points: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, hauteurLigne: CGFloat = 0, largeurMax: CGFloat = 0
+        for v in vues {
+            let t = v.sizeThatFits(.unspecified)
+            if x > 0, x + t.width > largeur {
+                x = 0
+                y += hauteurLigne + espace
+                hauteurLigne = 0
+            }
+            points.append(CGPoint(x: x, y: y))
+            largeurMax = max(largeurMax, x + t.width)
+            x += t.width + espace
+            hauteurLigne = max(hauteurLigne, t.height)
+        }
+        return (points, CGSize(width: largeurMax, height: y + hauteurLigne))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        placer(subviews, largeur: proposal.width ?? .infinity).taille
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (v, p) in zip(subviews, placer(subviews, largeur: bounds.width).points) {
+            v.place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
         }
     }
 }

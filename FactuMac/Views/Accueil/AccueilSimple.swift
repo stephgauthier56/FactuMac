@@ -30,7 +30,7 @@ struct AccueilSimple: View {
                 }
                 .padding(.top, 8)
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230, maximum: 320), spacing: 18)], spacing: 18) {
+                HStack(spacing: 18) {
                     GrosBouton(titre: "Faire une facture", detail: "5 petites étapes, environ 2 minutes",
                                symbole: "doc.richtext", principal: true) {
                         navigation.nouvelleFactureGuidee(contexte: contexte)
@@ -44,6 +44,7 @@ struct AccueilSimple: View {
                         paiement = true
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 1000)
 
                 if !taches.isEmpty {
@@ -201,8 +202,8 @@ private struct GrosBouton: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(principal ? Color.white : Color.primary)
-            .padding(22)
-            .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
+            .padding(20)
+            .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity, alignment: .topLeading)
             .background(principal ? Color.accentColor : Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16))
             .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(principal ? Color.clear : Color.secondary.opacity(0.25)) }
             .contentShape(RoundedRectangle(cornerRadius: 16))
