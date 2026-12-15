@@ -61,6 +61,11 @@ final class Devis {
         Calendar.current.date(byAdding: .day, value: validiteJours, to: dateEmission) ?? dateEmission
     }
 
+    /// Devis envoyé resté sans réponse au-delà de sa durée de validité.
+    func estExpire(au jour: Date = Date()) -> Bool {
+        statut == .envoye && Calendar.current.startOfDay(for: jour) > Calendar.current.startOfDay(for: dateFinValidite)
+    }
+
     /// Acomptes déjà émis pour ce devis.
     var facturesAcompteEmises: [Facture] {
         factures.filter { $0.type == .acompte && $0.estEmise }

@@ -3,6 +3,8 @@ import SwiftData
 
 struct ClientFormView: View {
     let client: Client?
+    /// Appelé avec le client enregistré (création depuis un devis ou une facture, par exemple).
+    var surEnregistrement: ((Client) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var contexte
@@ -13,8 +15,9 @@ struct ClientFormView: View {
     @State private var chargement = false
     @State private var erreur: String?
 
-    init(client: Client?) {
+    init(client: Client?, surEnregistrement: ((Client) -> Void)? = nil) {
         self.client = client
+        self.surEnregistrement = surEnregistrement
         _brouillon = State(initialValue: client.map { ClientBrouillon(client: $0) } ?? ClientBrouillon())
     }
 
@@ -138,10 +141,12 @@ struct ClientFormView: View {
     private func enregistrer() {
         if let client {
             brouillon.appliquer(a: client)
+            surEnregistrement?(client)
         } else {
             let nouveau = Client()
             brouillon.appliquer(a: nouveau)
             contexte.insert(nouveau)
+            surEnregistrement?(nouveau)
         }
         dismiss()
     }

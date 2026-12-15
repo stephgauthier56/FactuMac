@@ -16,6 +16,8 @@ struct FacturesListeView: View {
     @State private var filtre: Filtre = .toutes
     @State private var aSupprimer: [Facture] = []
     @State private var saisie: Facture?
+    @State private var aEmettre: Facture?
+    @State private var erreur: AlerteErreur?
 
     private var filtrees: [Facture] {
         let t = recherche.trimmingCharacters(in: .whitespaces)
@@ -37,6 +39,15 @@ struct FacturesListeView: View {
                 if a.estEmise != b.estEmise { return !a.estEmise }
                 return (a.numero ?? "") > (b.numero ?? "") || (a.numero == b.numero && a.dateCreation > b.dateCreation)
             }
+    }
+
+    private var resume: String {
+        let n = filtrees.count
+        let total = filtrees.reduce(Decimal(0)) { $0 + ($1.type == .avoir ? -1 : 1) * $1.totaux.netAPayer }
+        let du = filtrees.reduce(Decimal(0)) { $0 + $1.resteDu }
+        var texte = "\(n) \(n > 1 ? "documents" : "document") · \(Montant.texte(total))"
+        if du > 0 { texte += " · reste dû \(Montant.texte(du))" }
+        return texte
     }
 
     /// Contrôle d'intégrité de la numérotation.
@@ -86,10 +97,20 @@ struct FacturesListeView: View {
                     }
                     .width(ideal: 90)
                 }
+                BarreResume(texte: resume)
             }
             .contextMenu(forSelectionType: Facture.ID.self) { ids in
                 if let f = unique(ids) {
                     Button("Ouvrir") { navigation.factureOuverte = f }
+                    if !f.estEmise {
+                        Button("Émettre…") { demanderEmission(f) }
+                    }
+                    if f.estEmise && f.pdf != nil {
+                        Button("Envoyer par e-mail…") {
+                            do { try EnvoiCourriel.envoyer(facture: f, entreprise: .courante(contexte)) }
+                            catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                        }
+                    }
                     Button("Dupliquer") { navigation.factureOuverte = Conversion.dupliquer(f, contexte: contexte) }
                     if f.estEmise && f.resteDu > 0 {
                         Button("Encaisser…") { saisie = f }
@@ -148,6 +169,24 @@ struct FacturesListeView: View {
             } message: {
                 Text("Seuls les brouillons peuvent être supprimés. Une facture émise se corrige par un avoir.")
             }
+            .confirmationDialog("Émettre \(aEmettre?.type == .avoir ? "cet avoir" : "cette facture") ?", isPresented: Binding(
+                get: { aEmettre != nil }, set: { if !$0 { aEmettre = nil } }
+            ), titleVisibility: .visible) {
+                Button("Émettre") {
+                    if let f = aEmettre {
+                        do { try Emission.emettre(f, entreprise: .courante(contexte), contexte: contexte) }
+                        catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                    }
+                    aEmettre = nil
+                }
+            } message: {
+                Text("Un numéro définitif lui sera attribué. Elle ne pourra plus être modifiée ni supprimée : une erreur se corrigera par un avoir.")
+            }
+            .alert("Action impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
+                Button("OK") {}
+            } message: {
+                Text(erreur?.message ?? "")
+            }
         }
     }
 
@@ -157,10 +196,12 @@ struct FacturesListeView: View {
     }
 
     private func nouvelle() {
-        let f = Facture()
-        f.delaiPaiementJours = Entreprise.courante(contexte).delaiPaiementJours
-        contexte.insert(f)
-        f.ajouterLigne(.prestation)
-        navigation.factureOuverte = f
+        navigation.factureOuverte = Creation.facture(contexte: contexte)
+    }
+
+    /// Vérifie que la facture est complète avant de demander confirmation.
+    private func demanderEmission(_ f: Facture) {
+        let p = Validation.problemes(facture: f, entreprise: .courante(contexte))
+        if p.isEmpty { aEmettre = f } else { erreur = AlerteErreur(message: ErreurEmission.incomplet(p).localizedDescription) }
     }
 }

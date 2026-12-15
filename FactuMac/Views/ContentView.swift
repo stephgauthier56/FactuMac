@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 enum Rubrique: String, CaseIterable, Identifiable, Hashable {
     case clients, catalogue, devis, factures, paiements, livreRecettes, urssaf, entreprise
@@ -32,12 +33,20 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
     }
 
     var estDisponible: Bool { true }
+
+    /// Raccourci clavier : ⌘1 à ⌘8, dans l'ordre de la barre latérale.
+    var raccourci: KeyEquivalent {
+        KeyEquivalent(Character(String((Rubrique.allCases.firstIndex(of: self) ?? 0) + 1)))
+    }
 }
 
 /// État de navigation partagé, pour ouvrir une facture depuis un devis par exemple.
 @Observable
 final class Navigation {
-    var rubrique: Rubrique? = .clients
+    /// Dernière rubrique ouverte, retrouvée au lancement suivant.
+    var rubrique: Rubrique? = Rubrique(rawValue: UserDefaults.standard.string(forKey: "rubrique") ?? "") ?? .clients {
+        didSet { UserDefaults.standard.set(rubrique?.rawValue, forKey: "rubrique") }
+    }
     var devisOuvert: Devis?
     var factureOuverte: Facture?
 
@@ -52,9 +61,39 @@ final class Navigation {
     }
 }
 
+extension FocusedValues {
+    @Entry var navigation: Navigation?
+}
+
+/// Menu « Aller » : ⌘1 à ⌘8 pour passer d'une rubrique à l'autre.
+struct CommandesNavigation: Commands {
+    @FocusedValue(\.navigation) private var navigation
+
+    var body: some Commands {
+        CommandMenu("Aller") {
+            ForEach(Rubrique.allCases) { r in
+                Button(r.titre) { navigation?.rubrique = r }
+                    .keyboardShortcut(r.raccourci, modifiers: .command)
+                    .disabled(navigation == nil)
+            }
+        }
+    }
+}
+
 struct ContentView: View {
     @State private var navigation = Navigation()
     @Environment(GestionBases.self) private var bases
+    @Query(filter: #Predicate<Facture> { $0.estEmise }) private var facturesEmises: [Facture]
+    @Query(filter: #Predicate<Devis> { $0.statutRaw == "envoye" }) private var devisEnvoyes: [Devis]
+
+    /// Pastilles de la barre latérale : factures à encaisser, devis en attente de réponse.
+    private func pastille(_ r: Rubrique) -> Int {
+        switch r {
+        case .paiements: facturesEmises.filter { $0.type != .avoir && $0.resteDu > 0 }.count
+        case .devis: devisEnvoyes.count
+        default: 0
+        }
+    }
 
     /// Couleur des libellés choisie pour la base ouverte, sinon couleurs du système.
     private var couleurLibelles: Color? { Color(hex: bases.courante.couleur) }
@@ -83,6 +122,7 @@ struct ContentView: View {
             detail
         }
         .environment(navigation)
+        .focusedSceneValue(\.navigation, navigation)
     }
 
     @ViewBuilder private var detail: some View {
@@ -118,7 +158,18 @@ struct ContentView: View {
                 .foregroundStyle(couleurLibelles.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint))
         }
         .foregroundStyle(r.estDisponible ? (couleurLibelles ?? .primary) : Color.secondary)
+        .badge(pastille(r))
+        .help(aide(r))
         .tag(r)
+    }
+
+    private func aide(_ r: Rubrique) -> String {
+        let n = pastille(r)
+        switch r {
+        case .paiements where n > 0: return n > 1 ? "\(n) factures à encaisser" : "1 facture à encaisser"
+        case .devis where n > 0: return n > 1 ? "\(n) devis en attente de réponse" : "1 devis en attente de réponse"
+        default: return "\(r.titre) (⌘\(String(r.raccourci.character)))"
+        }
     }
 }
 

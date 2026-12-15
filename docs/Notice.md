@@ -1,5 +1,5 @@
 ---
-title: "FactuMac 0.5.1 — Notice d'utilisation"
+title: "FactuMac 0.6.0 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
 date: "Version préliminaire, décembre 2026"
 lang: fr
@@ -11,13 +11,15 @@ FactuMac est une application macOS de facturation pour une micro-entreprise en p
 
 Toutes les données restent sur votre Mac. Aucune connexion n'est nécessaire, sauf pour rechercher une entreprise par son SIRET (annuaire public des entreprises, sans compte ni clé).
 
-La version 0.5.1 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
+**Se déplacer.** ⌘1 à ⌘8 ouvrent les rubriques dans l'ordre de la barre latérale (menu **Aller**), et FactuMac rouvre la dernière rubrique utilisée. Dans la barre latérale, le nombre à côté de **Devis** indique les devis en attente de réponse, et celui à côté de **Paiements** les factures à encaisser.
+
+La version 0.6.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
 
 # Installation
 
 **Configuration requise :** macOS 15 (Sequoia) ou plus récent, Mac Apple Silicon ou Intel.
 
-1. Ouvrez le fichier `FactuMac-0.5.1.dmg`.
+1. Ouvrez le fichier `FactuMac-0.6.0.dmg`.
 2. Glissez **FactuMac** sur le dossier **Applications**.
 3. Éjectez le disque FactuMac.
 
@@ -51,6 +53,10 @@ Rubrique **Clients**, bouton **+** (ou ⌘N).
 - Pour un **particulier**, le SIRET n'est pas demandé.
 - Le type de client compte : l'indemnité forfaitaire de 40 € pour frais de recouvrement n'est imprimée que pour les professionnels, et le SIRET d'un client professionnel est obligatoire pour émettre une facture.
 
+Un double-clic ouvre la **fiche du client** : coordonnées, montant encaissé dans l'année, reste dû, devis en attente, et l'historique de ses devis et factures (un clic ouvre le document). Les liens **Nouveau devis** et **Nouvelle facture** créent un document déjà adressé à ce client. **Modifier** (⌘E) ouvre le formulaire.
+
+Pendant la saisie d'un devis ou d'une facture, le bouton à droite du choix du client crée un nouveau client sans quitter le document.
+
 Un client qui a des devis ou des factures ne peut plus être supprimé.
 
 # Catalogue
@@ -70,7 +76,9 @@ Rubrique **Devis**, bouton **+**.
 1. Choisissez le client, l'objet, le délai d'exécution, la validité et le pourcentage d'acompte demandé à la signature.
 2. Ajoutez les lignes avec le menu **Ajouter** (voir *Les trois types de lignes* ci-dessous).
 3. **Aperçu** affiche le PDF à tout moment.
-4. **Finaliser** attribue un numéro (D-2026-0001, D-2026-0002…), fige le devis et archive son PDF. Exportez-le avec **Enregistrer le PDF…** pour l'envoyer.
+4. **Finaliser** attribue un numéro (D-2026-0001, D-2026-0002…), fige le devis, archive son PDF et le passe au statut **Envoyé**. **Envoyer par e-mail…** ouvre Mail avec le PDF en pièce jointe, l'adresse du client et un message prêts ; **Enregistrer le PDF…** l'exporte.
+
+Les filtres en haut de la liste (Brouillons, Envoyés, Acceptés, Refusés) et le total en bas suivent la recherche. Un devis envoyé dont la durée de validité est dépassée sans réponse est marqué **Expiré** : pensez à relancer le client.
 
 Le PDF du devis comporte la mention « Devis gratuit », l'acompte demandé et une zone « Bon pour accord » à signer par le client.
 
@@ -122,6 +130,8 @@ Vous n'avez rien à saisir : chaque facture porte la mention 293 B, la nature de
 - le total des débours facturés sur ce mandat reste **sous le plafond**.
 
 Les débours sont imprimés dans un bloc séparé, sous les prestations, avec la mention de l'article 267 II 2° du CGI. Ils s'ajoutent au total à payer mais restent hors chiffre d'affaires.
+
+Dans la liste des factures, le clic droit permet aussi d'**émettre** un brouillon et d'**envoyer par e-mail** une facture émise. Le bas de la liste indique le nombre de documents affichés, leur total et le reste dû.
 
 # Paiements
 
@@ -203,7 +213,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.5.1 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.6.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
 - **Registre des achats :** pas encore disponible. Tenez-le à part en attendant.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).
