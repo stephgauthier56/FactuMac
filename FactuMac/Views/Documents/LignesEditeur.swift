@@ -170,6 +170,8 @@ private struct LigneLigne: View {
                 Text(Montant.texte(ligne.montant))
                     .monospacedDigit()
                     .fontWeight(.semibold)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .font(.callout)
             .padding(.leading, 148)
