@@ -58,10 +58,15 @@ struct EtapeClient: View {
         }
         .buttonStyle(.link)
         .sheet(isPresented: $creation) {
-            ClientFormView(client: nil) { nouveau in
+            ClientFormView(client: nil, siretInitial: siretTape) { nouveau in
                 document.client = nouveau
             }
         }
+    }
+
+    /// Le SIRET tapé dans la recherche, s'il est valide : inutile de le retaper dans la fiche du nouveau client.
+    private var siretTape: String {
+        IdentifiantsEntreprise.estSIRETValide(recherche) ? IdentifiantsEntreprise.chiffres(recherche) : ""
     }
 
     private func detail(_ c: Client) -> String {
