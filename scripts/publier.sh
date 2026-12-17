@@ -2,25 +2,28 @@
 # Publie une version de FactuMac : compilation Release universelle, DMG signé pour Sparkle,
 # notice PDF, pré-version GitHub sur le dépôt public des mises à jour, et appcast mis à jour.
 #
-#   scripts/publier.sh 0.5.0 [--stable] [--sans-publier]
+#   scripts/publier.sh 0.5.0 [--stable | --rc] [--sans-publier]
 #
 # Avant toute publication, l'app contenue dans le DMG est copiée puis réellement lancée (sans ouvrir
 # de base). Si elle ne démarre pas, rien n'est publié.
 # --sans-publier s'arrête après cette vérification et laisse le DMG dans le dossier de travail.
 # Sans --stable, la version est publiée sur le canal « beta » (pré-version) : seules les
 # installations qui acceptent les pré-versions la recevront.
+# --rc publie une Release Candidate : pré-version sur le canal « beta », titrée « Release Candidate ».
 set -euo pipefail
 
-VERSION=${1:?Usage: scripts/publier.sh VERSION [--stable] [--sans-publier]}
+VERSION=${1:?Usage: scripts/publier.sh VERSION [--stable | --rc] [--sans-publier]}
 shift
-STABLE=""; SANS_PUBLIER=""
+STABLE=""; RC=""; SANS_PUBLIER=""
 for option in "$@"; do
   case $option in
     --stable) STABLE=--stable ;;
+    --rc) RC=1 ;;
     --sans-publier) SANS_PUBLIER=1 ;;
     *) echo "Option inconnue : $option"; exit 1 ;;
   esac
 done
+[[ -n "$STABLE" && -n "$RC" ]] && { echo "--stable et --rc ne vont pas ensemble."; exit 1; }
 DEPOT_PUBLIC=stephgauthier56/FactuMac-releases
 DEPOT_CODE=stephgauthier56/FactuMac
 RACINE=${0:A:h:h}
@@ -73,7 +76,8 @@ echo "▸ Publication sur $DEPOT_PUBLIC"
 NOTES=$TRAVAIL/notes.md
 [[ -f docs/notes/$VERSION.md ]] && cp docs/notes/$VERSION.md "$NOTES" || echo "FactuMac $VERSION" > "$NOTES"
 OPTION_PRE=(--prerelease); [[ "$STABLE" == "--stable" ]] && OPTION_PRE=()
-TITRE="FactuMac $VERSION"; [[ "$STABLE" == "--stable" ]] || TITRE="$TITRE (pré-version)"
+TITRE="FactuMac $VERSION"
+if [[ -n "$RC" ]]; then TITRE="$TITRE (Release Candidate)"; elif [[ "$STABLE" != "--stable" ]]; then TITRE="$TITRE (pré-version)"; fi
 gh release create "v$VERSION" -R $DEPOT_PUBLIC "${OPTION_PRE[@]}" --title "$TITRE" --notes-file "$NOTES" "$DMG" "$NOTICE"
 gh release create "v$VERSION" -R $DEPOT_CODE --target main "${OPTION_PRE[@]}" --title "$TITRE" --notes-file "$NOTES" "$DMG" "$NOTICE"
 
