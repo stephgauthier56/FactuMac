@@ -13,6 +13,17 @@ enum ErreurEmission: LocalizedError {
     }
 }
 
+/// Ajoute les données Factur-X au PDF d'une facture émise avant leur prise en charge.
+/// Le rendu visuel archivé n'est pas modifié.
+@MainActor
+enum ConversionFacturX {
+    static func convertir(_ facture: Facture, entreprise: Entreprise, contexte: ModelContext) throws {
+        guard facture.estEmise, let pdf = facture.pdf, !FacturX.estFacturX(pdf) else { return }
+        facture.pdf = try FacturX.pdf(pdf, facture: facture, entreprise: entreprise)
+        try contexte.save()
+    }
+}
+
 /// Contrôles avant émission : on refuse d'émettre un document auquel il manque une mention obligatoire.
 enum Validation {
     static func problemes(entreprise e: Entreprise) -> [String] {
@@ -116,7 +127,10 @@ enum Emission {
                 facture.acomptesFiges = try JSONEncoder().encode(facture.acomptesDeduits)
             }
             facture.estEmise = true
-            facture.pdf = RenduPDF.pdf(ContenuDocument(facture: facture, entreprise: entreprise))
+            let visuel = RenduPDF.pdf(ContenuDocument(facture: facture, entreprise: entreprise))
+            // Facture électronique Factur-X ; en cas d'échec imprévu, le PDF simple est gardé
+            // et pourra être converti plus tard depuis la fiche de la facture.
+            facture.pdf = (try? FacturX.pdf(visuel, facture: facture, entreprise: entreprise, le: date)) ?? visuel
             try contexte.save()
         } catch {
             contexte.rollback()

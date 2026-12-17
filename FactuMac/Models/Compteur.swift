@@ -23,6 +23,8 @@ struct Coordonnees: Codable, Hashable {
     var email: String = ""
     var telephone: String = ""
     var estProfessionnel: Bool = true
+    /// Adresse détaillée, pour les données structurées Factur-X. Absente des documents émis avant la v0.8.
+    var postale: AdressePostale?
 
     var siren: String { String(IdentifiantsEntreprise.chiffres(siret).prefix(9)) }
 
@@ -49,6 +51,8 @@ struct Coordonnees: Codable, Hashable {
             email: e.email,
             telephone: e.telephone
         )
+        postale = AdressePostale(ligne1: e.adresse, ligne2: e.complementAdresse, codePostal: e.codePostal,
+                                 ville: e.ville, pays: "France")
     }
 
     init(client c: Client) {
@@ -63,6 +67,32 @@ struct Coordonnees: Codable, Hashable {
             email: c.email,
             estProfessionnel: c.type == .professionnel
         )
+        postale = AdressePostale(ligne1: c.adresse, ligne2: c.complementAdresse, codePostal: c.codePostal,
+                                 ville: c.ville, pays: pays.isEmpty ? "France" : pays)
+    }
+
+    /// Adresse détaillée ; à défaut, reconstituée à partir des lignes imprimées (« 56000 Vannes »).
+    var adressePostale: AdressePostale {
+        if let postale { return postale }
+        var a = AdressePostale()
+        var avant: [String] = []
+        var apres: [String] = []
+        var trouve = false
+        for ligne in adresse {
+            if !trouve, let m = ligne.firstMatch(of: #/^(\d{5})\s+(.+)$/#) {
+                a.codePostal = String(m.1)
+                a.ville = String(m.2)
+                trouve = true
+            } else if trouve {
+                apres.append(ligne)
+            } else {
+                avant.append(ligne)
+            }
+        }
+        a.ligne1 = avant.first ?? ""
+        a.ligne2 = avant.dropFirst().joined(separator: ", ")
+        a.pays = apres.last ?? "France"
+        return a
     }
 
     private static func lignes(_ valeurs: String...) -> [String] {
@@ -74,5 +104,29 @@ struct Coordonnees: Codable, Hashable {
     static func decode(_ data: Data?) -> Coordonnees? {
         guard let data else { return nil }
         return try? JSONDecoder().decode(Coordonnees.self, from: data)
+    }
+}
+
+/// Adresse décomposée (rue, complément, code postal, ville, pays en toutes lettres).
+struct AdressePostale: Codable, Hashable {
+    var ligne1 = ""
+    var ligne2 = ""
+    var codePostal = ""
+    var ville = ""
+    var pays = "France"
+
+    /// Code pays ISO 3166 (« FR ») d'après le nom saisi en français ; FR par défaut.
+    var codePays: String {
+        let nom = pays.trimmingCharacters(in: .whitespaces)
+        if nom.isEmpty || nom.compare("France", options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame { return "FR" }
+        if nom.count == 2, nom == nom.uppercased() { return nom }
+        let fr = Locale(identifier: "fr_FR")
+        for region in Locale.Region.isoRegions {
+            if let libelle = fr.localizedString(forRegionCode: region.identifier),
+               libelle.compare(nom, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
+                return region.identifier
+            }
+        }
+        return "FR"
     }
 }

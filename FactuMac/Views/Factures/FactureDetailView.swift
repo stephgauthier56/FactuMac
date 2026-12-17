@@ -162,6 +162,19 @@ private struct FactureEmise: View {
                     LabeledContent(facture.type == .avoir ? "Montant de l'avoir" : "Net à payer") {
                         Text(Montant.texte(facture.totaux.netAPayer)).bold()
                     }
+                    LabeledContent("Format") {
+                        if FacturX.estFacturX(facture.pdf) {
+                            Label("Factur-X", systemImage: "checkmark.seal.fill")
+                                .foregroundStyle(.green)
+                                .help("PDF/A-3 avec les données structurées de la facture (profil EN 16931)")
+                        } else if facture.pdf != nil {
+                            Button("Ajouter les données Factur-X") {
+                                do { try ConversionFacturX.convertir(facture, entreprise: .courante(contexte), contexte: contexte) }
+                                catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                            }
+                            .help("Joint le fichier factur-x.xml au PDF archivé, sans changer son contenu visible")
+                        }
+                    }
                 }
                 .monospacedDigit()
 
@@ -226,7 +239,7 @@ private struct FactureEmise: View {
         .fileExporter(isPresented: $export, document: FichierPDF(donnees: facture.pdf ?? Data()), contentType: .pdf,
                       defaultFilename: ContenuDocument(facture: facture, entreprise: .courante(contexte)).nomFichier) { _ in }
         .sheet(isPresented: $saisie) { SaisiePaiementView(facture: facture) }
-        .alert("Envoi impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
+        .alert("Action impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
             Button("OK") {}
         } message: {
             Text(erreur?.message ?? "")
