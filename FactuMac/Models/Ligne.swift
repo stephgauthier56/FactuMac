@@ -45,6 +45,8 @@ final class Ligne {
     /// La facture du fournisseur est bien au nom du client.
     var justificatifAuNomDuClient: Bool = false
     var mandat: MandatDebours?
+    /// Achat du registre que la ligne refacture (débours ou frais).
+    var achat: Achat?
 
     var devis: Devis?
     var facture: Facture?
@@ -74,6 +76,7 @@ final class Ligne {
         l.referenceFournisseur = referenceFournisseur
         l.justificatifAuNomDuClient = justificatifAuNomDuClient
         l.mandat = mandat
+        l.achat = achat
         return l
     }
 }

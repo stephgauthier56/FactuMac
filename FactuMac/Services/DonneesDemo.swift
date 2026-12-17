@@ -50,6 +50,23 @@ enum DonneesDemo {
         let mandat = MandatDebours(client: boulangerie, nature: "Hébergement et nom de domaine", plafond: 300)
         contexte.insert(mandat)
 
+        // Registre des achats : un hébergement refacturé en débours, une licence encore à refacturer,
+        // un abonnement pour l'activité.
+        func achat(_ jours: Int, _ fournisseur: String, _ designation: String, _ montant: Decimal, _ d: DestinationAchat,
+                   _ c: CategorieAchat, _ numero: String) -> Achat {
+            let a = Achat(date: Calendar.current.date(byAdding: .day, value: -jours, to: Date())!, fournisseur: fournisseur,
+                          designation: designation, montant: montant, destination: d, categorie: c,
+                          client: d == .interne ? nil : boulangerie)
+            a.numeroFacture = numero
+            a.auNomDuClient = d == .debours
+            contexte.insert(a)
+            return a
+        }
+        let achatHebergement = achat(42, "Hébergeur Exemple", "Hébergement annuel (au nom du client)", Decimal(string: "89.90")!,
+                                     .debours, .hebergement, "HB-2026-001")
+        _ = achat(3, "Éditeur Exemple", "Licence extension formulaires (1 an)", 59, .frais, .licence, "ED-4471")
+        _ = achat(10, "Logiciel Exemple", "Abonnement retouche photo", Decimal(string: "23.99")!, .interne, .logiciel, "LX-889")
+
         // Devis accepté avec acompte de 30 %, puis acompte et solde émis et encaissés en partie.
         let cal = Calendar.current
         let maintenant = Date()
@@ -68,6 +85,7 @@ enum DonneesDemo {
         heb.referenceFournisseur = "HB-2026-001"
         heb.justificatifAuNomDuClient = true
         heb.mandat = mandat
+        heb.reprendre(achatHebergement)
         do {
             try Emission.finaliser(devis, entreprise: e, contexte: contexte, le: ilYa(40))
             devis.statut = .accepte
