@@ -40,6 +40,7 @@ struct FacturXTests {
         let f = Facture(client: client)
         contexte.insert(f)
         f.objet = "Site vitrine"
+        f.debutPrestation = date
         let a = f.ajouterLigne(.prestation)
         a.designation = "Création du site"
         a.prixUnitaire = 1200
