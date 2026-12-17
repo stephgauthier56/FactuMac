@@ -15,6 +15,8 @@ final class ParametresFiscaux {
     var seuilMajoreTVA: Decimal = 41_250
     var plafondMicro: Decimal = 83_600
     var seuilCompteDedie: Decimal = 10_000
+    /// Part d'un seuil (en %) à partir de laquelle l'accueil prévient qu'il approche.
+    var pourcentageAlerteSeuil: Decimal = 80
     /// Faux tant que les valeurs n'ont pas été vérifiées pour cette année.
     var verifie: Bool = true
 
@@ -35,6 +37,7 @@ final class ParametresFiscaux {
             p.seuilMajoreTVA = modele.seuilMajoreTVA
             p.plafondMicro = modele.plafondMicro
             p.seuilCompteDedie = modele.seuilCompteDedie
+            p.pourcentageAlerteSeuil = modele.pourcentageAlerteSeuil
         }
         // Valeurs 2026 vérifiées (mémo du 14/12/2026) ; les autres années restent à confirmer.
         p.verifie = annee == 2026

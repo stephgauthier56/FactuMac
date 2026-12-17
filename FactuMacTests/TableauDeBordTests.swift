@@ -64,4 +64,51 @@ struct TableauDeBordTests {
         let reste = t.taches(periodicite: .mensuelle, declarees: ["2026-10", "2026-11"], debutActivite: nil)
         #expect(reste.count == 1)
     }
+
+    // MARK: Seuils
+
+    private func alertes(_ ca: Decimal, le date: String) -> [AlerteSeuil] {
+        TableauDeBord(jour: jour(date), paiements: [paiement(ca, le: "2026-01-15")], factures: [], devis: [])
+            .alertesSeuils(franchiseTVA: 37_500, majoreTVA: 41_250, plafondMicro: 83_600, pourcentage: 80)
+    }
+
+    @Test func aucuneAlerteSousLesSeuils() {
+        #expect(alertes(10_000, le: "2026-12-15").isEmpty)
+        // Trop tôt dans l'année pour projeter : pas d'alerte « au rythme actuel ».
+        #expect(alertes(20_000, le: "2026-02-15").isEmpty)
+    }
+
+    @Test func approcheDeLaFranchise() {
+        let a = alertes(31_000, le: "2026-12-15")
+        #expect(a.count == 1)
+        #expect(a.first?.seuil == .franchiseTVA)
+        #expect(a.first?.niveau == .approche)
+        #expect(a.first?.reste == 6_500)
+    }
+
+    @Test func franchiseDepasseeSansSeuilMajore() {
+        let a = alertes(39_000, le: "2026-12-15")
+        #expect(a.first?.seuil == .franchiseTVA)
+        #expect(a.first?.niveau == .depasse)
+    }
+
+    @Test func seuilMajoreRemplaceLaFranchise() {
+        let a = alertes(70_000, le: "2026-12-15")
+        #expect(a.map(\.seuil) == [.majoreTVA, .plafondMicro])
+        #expect(a.first?.niveau == .depasse)
+        #expect(a.last?.niveau == .approche)
+    }
+
+    @Test func rythmeAnnonceUnDepassement() {
+        // 20 000 € encaissés fin juin : environ 40 000 € projetés sur l'année.
+        let a = alertes(20_000, le: "2026-06-30")
+        #expect(a.count == 1)
+        #expect(a.first?.niveau == .rythme)
+        #expect((a.first?.projection ?? 0) > 37_500)
+    }
+
+    @Test func pourcentageParametrable() {
+        let t = TableauDeBord(jour: jour("2026-12-15"), paiements: [paiement(31_000, le: "2026-01-15")], factures: [], devis: [])
+        #expect(t.alertesSeuils(franchiseTVA: 37_500, majoreTVA: 41_250, plafondMicro: 83_600, pourcentage: 90).isEmpty)
+    }
 }

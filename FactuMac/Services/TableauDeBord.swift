@@ -111,6 +111,48 @@ struct TableauDeBord {
         CalculURSSAF.chiffreAffaires(paiements, periode: periode)
     }
 
+    // MARK: Seuils (franchise de TVA, plafond micro)
+
+    /// Recettes de l'année projetées au 31 décembre au rythme actuel ; nil en début d'année, trop tôt pour être fiable.
+    var projectionAnnee: Decimal? {
+        let ecoules = (calendrier.dateComponents([.day], from: debutAnnee, to: calendrier.startOfDay(for: jour)).day ?? 0) + 1
+        let total = calendrier.range(of: .day, in: .year, for: jour)?.count ?? 365
+        guard ecoules >= TableauDeBord.joursAvantProjection, ecoules < total else { return nil }
+        return Montant.arrondi(recettesAnnee * Decimal(total) / Decimal(ecoules))
+    }
+
+    static let joursAvantProjection = 90
+
+    /// Alertes à afficher sur l'accueil, de la plus grave à la moins grave.
+    /// Une seule alerte par sujet : la TVA (franchise ou seuil majoré) et le plafond micro.
+    func alertesSeuils(franchiseTVA: Decimal, majoreTVA: Decimal, plafondMicro: Decimal, pourcentage: Decimal) -> [AlerteSeuil] {
+        let ca = recettesAnnee
+        let projection = projectionAnnee
+        let part = min(max(pourcentage, 0), 100) / 100
+
+        func alerte(_ seuil: SeuilFiscal, montant: Decimal) -> AlerteSeuil? {
+            guard montant > 0 else { return nil }
+            let niveau: NiveauAlerteSeuil
+            if ca > montant { niveau = .depasse }
+            else if ca >= montant * part { niveau = .approche }
+            else if let projection, projection > montant { niveau = .rythme }
+            else { return nil }
+            return AlerteSeuil(seuil: seuil, niveau: niveau, montantSeuil: montant, chiffreAffaires: ca, projection: projection)
+        }
+
+        var alertes: [AlerteSeuil] = []
+        if let a = (ca > majoreTVA && majoreTVA > 0 ? alerte(.majoreTVA, montant: majoreTVA) : nil) ?? alerte(.franchiseTVA, montant: franchiseTVA) {
+            alertes.append(a)
+        }
+        if let a = alerte(.plafondMicro, montant: plafondMicro) { alertes.append(a) }
+        return alertes.sorted { $0.niveau.gravite > $1.niveau.gravite }
+    }
+
+    func alertesSeuils(_ p: ParametresFiscaux) -> [AlerteSeuil] {
+        alertesSeuils(franchiseTVA: p.seuilFranchiseTVA, majoreTVA: p.seuilMajoreTVA,
+                      plafondMicro: p.plafondMicro, pourcentage: p.pourcentageAlerteSeuil)
+    }
+
     // MARK: Tâche du jour (mode débutant)
 
     /// Ce qui demande une action, du plus urgent au moins urgent.
@@ -140,4 +182,64 @@ enum Tache {
     case aFacturer(Devis)
     case brouillonFacture(Facture)
     case brouillonDevis(Devis)
+}
+
+enum SeuilFiscal {
+    case franchiseTVA, majoreTVA, plafondMicro
+}
+
+enum NiveauAlerteSeuil: Int {
+    /// Au rythme actuel, le seuil sera franchi avant la fin de l'année.
+    case rythme = 1
+    /// Le chiffre d'affaires a atteint le pourcentage d'alerte.
+    case approche = 2
+    /// Le seuil est franchi.
+    case depasse = 3
+
+    var gravite: Int { rawValue }
+}
+
+/// Alerte affichée sur l'accueil quand le chiffre d'affaires approche ou dépasse un seuil.
+struct AlerteSeuil: Equatable {
+    let seuil: SeuilFiscal
+    let niveau: NiveauAlerteSeuil
+    let montantSeuil: Decimal
+    let chiffreAffaires: Decimal
+    let projection: Decimal?
+
+    var reste: Decimal { max(0, montantSeuil - chiffreAffaires) }
+
+    var pourcentage: Int {
+        guard montantSeuil > 0 else { return 0 }
+        return NSDecimalNumber(decimal: chiffreAffaires * 100 / montantSeuil).intValue
+    }
+
+    var titre: String {
+        switch (seuil, niveau) {
+        case (.majoreTVA, _): "Seuil majoré de TVA dépassé"
+        case (.franchiseTVA, .depasse): "Franchise de TVA dépassée"
+        case (.franchiseTVA, .approche): "Tu approches de la franchise de TVA"
+        case (.franchiseTVA, .rythme): "Franchise de TVA à surveiller"
+        case (.plafondMicro, .depasse): "Plafond micro-entreprise dépassé"
+        case (.plafondMicro, .approche): "Tu approches du plafond micro-entreprise"
+        case (.plafondMicro, .rythme): "Plafond micro-entreprise à surveiller"
+        }
+    }
+
+    var explication: String {
+        let seuilTexte = Montant.texte(montantSeuil)
+        switch (seuil, niveau) {
+        case (.majoreTVA, _):
+            return "\(Montant.texte(chiffreAffaires)) encaissés pour un seuil de \(seuilTexte). La TVA est due dès la facture qui a fait dépasser ce seuil : ajoute-la à tes prochaines factures et demande un numéro de TVA intracommunautaire."
+        case (.franchiseTVA, .depasse):
+            return "\(Montant.texte(chiffreAffaires)) encaissés pour un seuil de \(seuilTexte). Tu restes sans TVA cette année tant que tu ne dépasses pas le seuil majoré, mais tu factureras la TVA à partir du 1er janvier prochain."
+        case (.plafondMicro, .depasse):
+            return "\(Montant.texte(chiffreAffaires)) encaissés pour un plafond de \(seuilTexte). Si tu le dépasses aussi l'an prochain, tu sortiras du régime micro au 1er janvier suivant."
+        case (_, .approche):
+            return "\(pourcentage) % atteints : plus que \(Montant.texte(reste)) avant \(seuilTexte)."
+                + (projection.map { " Au rythme actuel, environ \(Montant.texte($0)) d'ici fin décembre." } ?? "")
+        case (_, .rythme):
+            return "\(pourcentage) % atteints, mais au rythme actuel tu arriverais à environ \(Montant.texte(projection ?? 0)) d'ici fin décembre, au-delà de \(seuilTexte)."
+        }
+    }
 }
