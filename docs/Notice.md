@@ -1,5 +1,5 @@
 ---
-title: "FactuMac 0.7.0 — Notice d'utilisation"
+title: "FactuMac 0.8.0 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
 date: "Version préliminaire, décembre 2026"
 lang: fr
@@ -11,15 +11,15 @@ FactuMac est une application macOS de facturation pour une micro-entreprise en p
 
 Toutes les données restent sur votre Mac. Aucune connexion n'est nécessaire, sauf pour rechercher une entreprise par son SIRET (annuaire public des entreprises, sans compte ni clé).
 
-**Se déplacer.** ⌘1 à ⌘9 ouvrent les rubriques dans l'ordre de la barre latérale (menu **Aller**). Dans la barre latérale, le nombre à côté de **Devis** indique les devis en attente de réponse, et celui à côté de **Paiements** les factures à encaisser.
+**Se déplacer.** ⌘1 à ⌘9 ouvrent les rubriques, ⌘0 le registre des achats (menu **Aller**). Dans la barre latérale, le nombre à côté de **Devis** indique les devis en attente de réponse, et celui à côté de **Paiements** les factures à encaisser.
 
-La version 0.7.0 est une **pré-version** : gardez une copie de vos factures PDF et sauvegardez régulièrement votre Mac.
+La version 0.8.0 est une **pré-version** : gardez une copie de vos factures PDF et choisissez un dossier de sauvegarde (voir *Sauvegarde*).
 
 # Installation
 
 **Configuration requise :** macOS 15 (Sequoia) ou plus récent, Mac Apple Silicon ou Intel.
 
-1. Ouvrez le fichier `FactuMac-0.7.0.dmg`.
+1. Ouvrez le fichier `FactuMac-0.8.0.dmg`.
 2. Glissez **FactuMac** sur le dossier **Applications**.
 3. Éjectez le disque FactuMac.
 
@@ -56,6 +56,8 @@ En affichage complet, FactuMac s'ouvre sur le **tableau de bord** (⌘1). Chaque
 - un graphique des recettes de chaque mois de l'année.
 
 En dessous, les listes d'actions : factures en retard, devis en attente de réponse (expirés en premier), devis acceptés pas encore facturés, brouillons à terminer. Un clic ouvre le document. La barre d'outils crée un client, un devis ou une facture.
+
+**Alerte sur les seuils.** Dans les deux affichages, un bandeau apparaît en haut de l'accueil quand le chiffre d'affaires encaissé de l'année atteint 80 % de la franchise de TVA ou du plafond micro-entreprise, ou quand le rythme actuel mène à un dépassement avant la fin de l'année. Un clic ouvre la rubrique URSSAF. Le pourcentage se règle dans **Déclaration URSSAF**, avec les taux et seuils.
 
 # Premiers pas : Mon entreprise
 
@@ -135,6 +137,10 @@ Rubrique **Factures**, bouton **+** : pour une prestation sans devis. Renseignez
 
 Ouvrez la facture émise puis **Créer un avoir**. L'avoir reprend toutes les lignes ; réduisez-les pour un avoir partiel, puis émettez-le. Il porte la référence de la facture corrigée et un numéro de la même série. Le montant de l'avoir est déduit de ce que le client doit. Si la facture était déjà payée, enregistrez le remboursement sur l'avoir (voir *Paiements*).
 
+## Format Factur-X
+
+Les factures, acomptes, soldes et avoirs émis sont des **Factur-X** : un PDF normal, qui contient aussi les données de la facture (profil EN 16931). La fiche d'une facture émise affiche son format. Pour une facture émise avant la version 0.8.0, le bouton **Ajouter les données Factur-X** complète le PDF archivé sans changer ce qu'il affiche.
+
 ## Mentions générées automatiquement
 
 Vous n'avez rien à saisir : chaque facture porte la mention 293 B, la nature des opérations (prestations de services), la date d'échéance, le taux des pénalités de retard, l'indemnité de 40 € (clients professionnels), « Escompte pour paiement anticipé : néant », les moyens de paiement acceptés (virement, carte bancaire, Wero), le SIREN du client professionnel et votre IBAN.
@@ -175,6 +181,17 @@ Statuts d'une facture : **À payer**, **Partiellement payée**, **Payée**, **En
 
 Si la facture comporte des débours, la part de débours de chaque encaissement est calculée au prorata et exclue des recettes.
 
+# Registre des achats
+
+Rubrique **Registre des achats** (⌘0) : vos dépenses, avec leur pièce justificative.
+
+- Pour chaque achat, saisissez la date, le fournisseur, la désignation, la catégorie, le numéro de facture du fournisseur et le montant TTC, puis indiquez pour qui il est fait : débours au nom du client (hors CA), refacturé dans le CA, ou pour votre activité.
+- Ajoutez le **justificatif** (PDF ou image) par glisser-déposer ou avec **Choisir un fichier…**. Il est conservé dans la base.
+- **Refacturer** crée une facture brouillon pour le client, avec une ligne par achat choisi. L'état de chaque achat indique s'il est à refacturer, sur un brouillon ou déjà facturé.
+- Dans une facture, le menu **⋯** d'une ligne de débours ou de frais permet aussi de **reprendre un achat du registre**.
+
+Les conditions d'un débours restent les mêmes (voir *Les trois types de lignes*) : sans mandat du client, la facture ne peut pas être émise.
+
 # Livre de recettes
 
 Rubrique **Livre de recettes**. Le livre est **généré automatiquement** à partir des encaissements : une ligne par encaissement, à sa date de réception, avec le client, la nature (prestation, acompte, solde, remboursement, annulation), la recette, la part de débours, le mode de règlement et le numéro de facture.
@@ -182,6 +199,7 @@ Rubrique **Livre de recettes**. Le livre est **généré automatiquement** à pa
 - Choisissez l'année dans la barre d'outils.
 - Le panneau de droite donne le total de l'année et les totaux **par mois** ou **par trimestre**.
 - **Exporter** produit un fichier **CSV** (s'ouvre directement dans Numbers ou Excel) ou un **PDF** à conserver.
+- **Exporter › Dossier comptable complet…** crée un dossier pour l'année : récapitulatif, livre de recettes, registre des factures et PDF de toutes les factures émises. Un dossier existant n'est jamais écrasé.
 
 Le livre de recettes doit être conservé 10 ans. Exportez-le en PDF au moins une fois par an.
 
@@ -230,6 +248,12 @@ FactuMac peut tenir plusieurs bases indépendantes : chacune a ses propres régl
 
 # Sauvegarde
 
+FactuMac sauvegarde automatiquement toutes vos bases (sauf celles de démonstration), PDF archivés compris : une fois par jour, en gardant les 30 dernières sauvegardes de chaque base. La fréquence et le nombre se règlent dans **FactuMac › Réglages…**, section **Sauvegarde**.
+
+- **À faire une fois : choisir le dossier.** Cliquez sur **Choisir…** et prenez un dossier dans iCloud Drive. Sans ce choix, les sauvegardes restent sur ce Mac et seraient perdues avec lui.
+- **Sauvegarder maintenant** (menu **Base**, ⌥⌘S) en fait une tout de suite.
+- **Restaurer une sauvegarde…** (menu **Base**) ajoute la sauvegarde comme une nouvelle base. Vos bases actuelles ne sont pas modifiées.
+
 Les données sont enregistrées dans le dossier de l'application (un fichier par base, plus le registre `FactuMac-bases.json`) :
 
 `~/Library/Containers/fr.factumac.FactuMac/Data/Library/Application Support/`
@@ -238,8 +262,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront être émises au format électronique (Factur-X) via une plateforme agréée. FactuMac 0.7.0 produit des PDF classiques ; le format Factur-X arrivera dans une prochaine version.
-- **Registre des achats :** pas encore disponible. Tenez-le à part en attendant.
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront passer par une plateforme agréée. FactuMac 0.8.0 produit le format Factur-X, mais n'envoie pas encore les factures à une plateforme.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).
 
