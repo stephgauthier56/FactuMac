@@ -6,14 +6,20 @@ struct FactuMacApp: App {
     /// Lancé avec `-verifier-lancement` (par scripts/publier.sh), l'app quitte aussitôt avec le code 0,
     /// sans ouvrir aucune base : cela prouve que ses frameworks se chargent.
     /// Lancé avec l'argument `-demo`, l'app ouvre la base « Démo » (créée au besoin).
-    @State private var bases: GestionBases = {
+    @State private var bases: GestionBases
+    @State private var sauvegardes: Sauvegardes
+
+    init() {
         if CommandLine.arguments.contains("-verifier-lancement") { exit(0) }
+        let b: GestionBases
         do {
-            return try GestionBases(ouvrirDemo: CommandLine.arguments.contains("-demo"))
+            b = try GestionBases(ouvrirDemo: CommandLine.arguments.contains("-demo"))
         } catch {
             fatalError("Impossible d'ouvrir la base de données : \(error)")
         }
-    }()
+        _bases = State(initialValue: b)
+        _sauvegardes = State(initialValue: Sauvegardes(bases: b))
+    }
 
     @State private var maj = MiseAJour()
 
@@ -24,6 +30,8 @@ struct FactuMacApp: App {
                 .frame(minWidth: 900, minHeight: 560)
                 .modelContainer(bases.conteneur)
                 .environment(bases)
+                .environment(sauvegardes)
+                .task { sauvegardes.demarrer() }
         }
         .commands {
             CommandesNavigation()
@@ -43,11 +51,22 @@ struct FactuMacApp: App {
                 Button("Nouvelle base de démonstration") { executer { try bases.creerEtOuvrirDemo() } }
                 Divider()
                 Button("Gérer les bases…") { bases.demandeGestion = true }
+                Divider()
+                Button("Sauvegarder maintenant") { bases.derniereErreur = ActionsSauvegarde.sauvegarder(sauvegardes) }
+                    .keyboardShortcut("s", modifiers: [.command, .option])
+                    .disabled(sauvegardes.enCours)
+                Button("Restaurer une sauvegarde…") {
+                    bases.derniereErreur = ActionsSauvegarde.restaurer(sauvegardes, bases: bases)
+                }
+                Button("Choisir le dossier de sauvegarde…") { ActionsSauvegarde.choisirDossier(sauvegardes) }
             }
         }
 
         Settings {
-            MiseAJourView().environment(maj)
+            MiseAJourView()
+                .environment(maj)
+                .environment(bases)
+                .environment(sauvegardes)
         }
     }
 
