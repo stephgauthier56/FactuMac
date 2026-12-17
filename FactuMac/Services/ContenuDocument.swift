@@ -30,6 +30,8 @@ struct ContenuDocument {
     var notes: String
     /// Couleur des titres et des filets (« #RRGGBB »), vide pour le rendu noir et gris.
     var couleur: String = ""
+    /// Logo de l'entreprise (PNG préparé par `LogoEntreprise`), affiché en haut à gauche.
+    var logo: Data?
 
     static let mentionDebours = "Débours (art. 267 II 2° du CGI) : sommes avancées au nom et pour le compte du client, refacturées au centime près et exclues du chiffre d'affaires."
 
@@ -92,6 +94,7 @@ struct ContenuDocument {
                   prestations: lignes.prestations, debours: lignes.debours, totaux: totaux, mentions: mentions,
                   iban: "", bic: "", zoneAcceptation: true, notes: devis.notes)
         couleur = entreprise.couleurDocuments
+        logo = entreprise.logo
     }
 
     // MARK: - Facture
@@ -166,6 +169,7 @@ struct ContenuDocument {
                   iban: banque ? entreprise.iban : "", bic: banque ? entreprise.bic : "",
                   zoneAcceptation: false, notes: facture.notes)
         couleur = entreprise.couleurDocuments
+        logo = entreprise.logo
     }
 
     private init(titre: String, numero: String, estBrouillon: Bool, emetteur: Coordonnees, client: Coordonnees,

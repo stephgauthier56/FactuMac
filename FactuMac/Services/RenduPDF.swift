@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreGraphics
+import AppKit
 
 /// Rendu A4 d'un devis ou d'une facture en PDF vectoriel (texte sélectionnable).
 @MainActor
@@ -10,6 +11,7 @@ enum RenduPDF {
     static func pagination(_ contenu: ContenuDocument) -> [Range<Int>] {
         let utile = taillePage.height - 72 - 30          // marges et bas de page
         let premiere = utile - 250 - 22                    // en-tête complet et titres de colonnes
+            - (contenu.logo == nil ? 0 : LogoEntreprise.cadrePDF.height + 8)
         let suivante = utile - 40 - 22                     // en-tête de suite
         func hauteur(_ l: ContenuDocument.LigneImprimee) -> CGFloat {
             l.detail.isEmpty ? 20 : 31
@@ -105,6 +107,13 @@ struct PageDocumentView: View {
 
     private var estDernierePage: Bool { page == nombrePages }
 
+    /// Logo de l'entreprise à sa taille d'impression (au plus 112 × 56 points).
+    private var logo: (image: NSImage, taille: CGSize)? {
+        guard let donnees = contenu.logo, let image = NSImage(data: donnees),
+              let pixels = LogoEntreprise.dimensions(donnees) else { return nil }
+        return (image, LogoEntreprise.tailleAffichage(pixels))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if page == 1 { entete } else { enteteSuite }
@@ -134,6 +143,13 @@ struct PageDocumentView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
+                    if let logo {
+                        Image(nsImage: logo.image)
+                            .resizable()
+                            .interpolation(.none)
+                            .frame(width: logo.taille.width, height: logo.taille.height)
+                            .padding(.bottom, 6)
+                    }
                     Text(contenu.emetteur.nom).font(.system(size: 13, weight: .semibold))
                     if !contenu.emetteur.complementNom.isEmpty { Text(contenu.emetteur.complementNom) }
                     ForEach(contenu.emetteur.adresse, id: \.self) { Text($0) }

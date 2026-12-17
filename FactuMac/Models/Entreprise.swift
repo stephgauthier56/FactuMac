@@ -46,6 +46,9 @@ final class Entreprise {
 
     /// Couleur des titres et des filets sur les documents (« #RRGGBB ») ; vide = noir et gris.
     var couleurDocuments: String = ""
+    /// Logo imprimé en haut des documents : PNG sRGB opaque, 1000 × 500 pixels au plus
+    /// (voir `LogoEntreprise.preparer`) ; `nil` = pas de logo.
+    @Attribute(.externalStorage) var logo: Data?
 
     init() {}
 

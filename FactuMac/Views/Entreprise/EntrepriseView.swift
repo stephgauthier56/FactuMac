@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 /// Réglages de l'entreprise : identité, coordonnées, banque et mentions légales.
 struct EntrepriseView: View {
@@ -25,6 +26,8 @@ private struct EntrepriseFormulaire: View {
 
     @State private var chargement = false
     @State private var message: String?
+    @State private var choixLogo = false
+    @State private var erreurLogo: String?
 
     var body: some View {
         Form {
@@ -104,6 +107,29 @@ private struct EntrepriseFormulaire: View {
             }
 
             Section {
+                LabeledContent("Logo") {
+                    HStack(spacing: 12) {
+                        if let donnees = entreprise.logo, let image = NSImage(data: donnees) {
+                            Image(nsImage: image)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(maxWidth: 112, maxHeight: 56)
+                                .padding(4)
+                                .background(.white, in: RoundedRectangle(cornerRadius: 4))
+                                .overlay(RoundedRectangle(cornerRadius: 4).stroke(.separator))
+                                .help(LogoEntreprise.dimensions(donnees).map { "\(Int($0.width)) × \(Int($0.height)) pixels" } ?? "")
+                        }
+                        Button(entreprise.logo == nil ? "Choisir une image…" : "Remplacer…") { choixLogo = true }
+                        if entreprise.logo != nil {
+                            Button("Retirer", role: .destructive) { entreprise.logo = nil }
+                        }
+                    }
+                }
+                .dropDestination(for: URL.self) { urls, _ in
+                    guard let url = urls.first, let donnees = try? Data(contentsOf: url) else { return false }
+                    importerLogo(donnees)
+                    return true
+                }
                 LabeledContent("Couleur des titres et filets") {
                     HStack {
                         ColorPicker("Couleur des titres et filets", selection: couleurDocuments, supportsOpacity: false)
@@ -115,7 +141,7 @@ private struct EntrepriseFormulaire: View {
             } header: {
                 Text("Apparence des documents")
             } footer: {
-                Text("S'applique aux aperçus et aux devis et factures émis ensuite ; les PDF déjà émis restent inchangés.")
+                Text("Logo carré (500 × 500 pixels) ou long (1000 × 500), en PNG ou JPEG ; il s'affiche en haut à gauche des devis, factures, acomptes et avoirs. La couleur et le logo s'appliquent aux aperçus et aux documents émis ensuite ; les PDF déjà émis restent inchangés.")
             }
 
             if let message {
@@ -126,6 +152,29 @@ private struct EntrepriseFormulaire: View {
             }
         }
         .formStyle(.grouped)
+        .fileImporter(isPresented: $choixLogo, allowedContentTypes: [.image]) { resultat in
+            guard case .success(let url) = resultat else { return }
+            let acces = url.startAccessingSecurityScopedResource()
+            defer { if acces { url.stopAccessingSecurityScopedResource() } }
+            do {
+                importerLogo(try Data(contentsOf: url))
+            } catch {
+                erreurLogo = error.localizedDescription
+            }
+        }
+        .alert("Logo non importé", isPresented: Binding(get: { erreurLogo != nil }, set: { if !$0 { erreurLogo = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(erreurLogo ?? "")
+        }
+    }
+
+    private func importerLogo(_ donnees: Data) {
+        do {
+            entreprise.logo = try LogoEntreprise.preparer(donnees)
+        } catch {
+            erreurLogo = error.localizedDescription
+        }
     }
 
     /// Lien entre le panneau de couleurs de macOS et la couleur enregistrée (texte hexadécimal).
