@@ -46,10 +46,8 @@ struct RechercheEntreprisesAPI: RechercheEntreprises {
         let texte = requete.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !texte.isEmpty else { throw ErreurRecherche.requeteVide }
 
-        let chiffres = IdentifiantsEntreprise.chiffres(texte)
-        let queDesChiffres = texte.allSatisfy { $0.isNumber || $0 == " " || $0 == "." }
-        let siretRecherche = queDesChiffres && chiffres.count == 14 ? chiffres : nil
-        let q = queDesChiffres && (chiffres.count == 9 || chiffres.count == 14) ? chiffres : texte
+        let q = Self.normaliser(texte)
+        let siretRecherche = q.count == 14 && q.allSatisfy { $0.isASCII && $0.isNumber } ? q : nil
 
         var composants = URLComponents(url: Self.urlBase, resolvingAgainstBaseURL: false)!
         composants.queryItems = [
@@ -67,6 +65,14 @@ struct RechercheEntreprisesAPI: RechercheEntreprises {
             guard (200..<300).contains(http.statusCode) else { throw ErreurRecherche.reponseHTTP(http.statusCode) }
         }
         return try Self.decoder(donnees, siretRecherche: siretRecherche)
+    }
+
+    /// Un SIRET ou un SIREN peut être collé avec des espaces (même insécables), des points ou des tirets :
+    /// l'API ne trouve rien si on ne lui envoie pas les chiffres seuls. Un nom d'entreprise est laissé tel quel.
+    static func normaliser(_ texte: String) -> String {
+        let chiffres = IdentifiantsEntreprise.chiffres(texte)
+        guard !texte.contains(where: \.isLetter), chiffres.count == 9 || chiffres.count == 14 else { return texte }
+        return chiffres
     }
 
     // MARK: - Décodage

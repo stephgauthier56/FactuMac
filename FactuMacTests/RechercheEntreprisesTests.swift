@@ -68,6 +68,17 @@ struct RechercheEntreprisesTests {
         #expect(RechercheEntreprisesAPI.ligneVoie("1 RUE X", codePostal: "") == "1 RUE X")
     }
 
+    @Test(arguments: ["55203253400646", "552 032 534 00646", "552-032-534-00646", "552.032.534.00646",
+                      "552\u{00A0}032\u{00A0}534\u{00A0}00646", "552\u{202F}032\u{202F}534\u{202F}00646"])
+    func unSIRETColleAvecDesSeparateursEstNormalise(_ saisie: String) {
+        #expect(RechercheEntreprisesAPI.normaliser(saisie) == "55203253400646")
+    }
+
+    @Test func unNomNEstPasModifie() {
+        #expect(RechercheEntreprisesAPI.normaliser("LA POSTE 56000") == "LA POSTE 56000")
+        #expect(RechercheEntreprisesAPI.normaliser("3-14") == "3-14")
+    }
+
     @Test func requeteVideRefusee() async {
         await #expect(throws: ErreurRecherche.requeteVide) {
             _ = try await RechercheEntreprisesAPI().rechercher("   ")

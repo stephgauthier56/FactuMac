@@ -3,6 +3,8 @@ import SwiftData
 
 struct ClientFormView: View {
     let client: Client?
+    /// SIRET déjà tapé ailleurs (recherche du parcours pas à pas) : la fiche se complète dès l'ouverture.
+    private let siretInitial: String
     /// Appelé avec le client enregistré (création depuis un devis ou une facture, par exemple).
     var surEnregistrement: ((Client) -> Void)? = nil
 
@@ -15,10 +17,13 @@ struct ClientFormView: View {
     @State private var chargement = false
     @State private var erreur: String?
 
-    init(client: Client?, surEnregistrement: ((Client) -> Void)? = nil) {
+    init(client: Client?, siretInitial: String = "", surEnregistrement: ((Client) -> Void)? = nil) {
         self.client = client
+        self.siretInitial = siretInitial
         self.surEnregistrement = surEnregistrement
-        _brouillon = State(initialValue: client.map { ClientBrouillon(client: $0) } ?? ClientBrouillon())
+        var depart = client.map { ClientBrouillon(client: $0) } ?? ClientBrouillon()
+        if client == nil { depart.siret = siretInitial }
+        _brouillon = State(initialValue: depart)
     }
 
     private var siretInvalide: Bool {
@@ -62,6 +67,10 @@ struct ClientFormView: View {
                                 .font(.caption)
                                 .foregroundStyle(.red)
                         }
+                        if let erreur {
+                            Label(erreur, systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.orange)
+                        }
                         TextField("Raison sociale", text: $brouillon.raisonSociale)
                         TextField("N° TVA intracommunautaire", text: $brouillon.tvaIntracom)
                         TextField("Code NAF", text: $brouillon.codeNAF)
@@ -90,13 +99,6 @@ struct ClientFormView: View {
                         .lineLimit(3...6)
                         .labelsHidden()
                 }
-
-                if let erreur {
-                    Section {
-                        Label(erreur, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.orange)
-                    }
-                }
             }
             .formStyle(.grouped)
 
@@ -112,6 +114,9 @@ struct ClientFormView: View {
             .padding()
         }
         .frame(minWidth: 500, idealWidth: 540, minHeight: 600, idealHeight: 680)
+        .task {
+            if client == nil, !siretInitial.isEmpty { await completerDepuisSIRET() }
+        }
         .sheet(isPresented: $recherchePresentee) {
             RechercheEntrepriseView { trouvee in
                 brouillon.remplir(avec: trouvee)
