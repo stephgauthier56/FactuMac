@@ -113,6 +113,31 @@ struct PaiementsTests {
         #expect(livre.pdf(entreprise: entreprise).prefix(4) == Data("%PDF".utf8))
     }
 
+    @Test func dossierComptableAnnuel() throws {
+        let f = try factureEmise(prestation: 900, debours: 100)
+        try Encaissement.enregistrer(1000, sur: f, le: jour("2026-11-20"), mode: .virement, contexte: contexte)
+        let avoir = Conversion.avoir(depuis: try factureEmise(prestation: 500, le: "2026-11-03"), contexte: contexte)
+        avoir.lignes[0].prixUnitaire = 200
+        try Emission.emettre(avoir, entreprise: entreprise, contexte: contexte, le: jour("2026-11-05"))
+        let toutes = try contexte.fetch(FetchDescriptor<Facture>())
+        let dossier = DossierComptable(factures: toutes, paiements: f.paiements, annee: 2026)
+        #expect(dossier.factures.map(\.numero) == ["F-2026-0001", "F-2026-0002", "F-2026-0003"])
+        #expect(dossier.anomaliesNumerotation.isEmpty)
+        let registre = dossier.registreCSV()
+        #expect(registre.contains("F-2026-0001;02/11/2026;Facture;Boulangerie Martin;900,00;100,00;1000,00;0,00;1000,00;1000,00;0,00;"))
+        #expect(registre.contains("F-2026-0003;05/11/2026;Avoir;Boulangerie Martin;-200,00;0,00;-200,00;0,00;-200,00;;;F-2026-0002"))
+        #expect(registre.contains(";;;Total 2026;1200,00;100,00;1300,00;;;;;"))
+        #expect(dossier.recapitulatif(entreprise: entreprise).contains("case 5HQ"))
+        entreprise.versementLiberatoire = true
+        let recap = dossier.recapitulatif(entreprise: entreprise)
+        #expect(recap.contains("case 5TE"))
+        #expect(recap.contains("continue, de F-2026-0001 à F-2026-0003"))
+        let racine = dossier.dossier(entreprise: entreprise)
+        #expect(racine.fileWrappers?["Factures 2026"]?.fileWrappers?.count == 3)
+        #expect(racine.fileWrappers?["Registre des factures 2026.csv"] != nil)
+        #expect(DossierComptable(factures: toutes, paiements: [], annee: 2025).factures.isEmpty)
+    }
+
     @Test func periodesEtEcheances() {
         let mois = PeriodeURSSAF.periodes(annee: 2026, periodicite: .mensuelle)
         #expect(mois.count == 12)
