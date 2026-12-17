@@ -287,6 +287,13 @@ private struct ParametresFiscauxView: View {
                     TextField("Compte bancaire dédié", value: $parametres.seuilCompteDedie, format: Montant.style)
                 }
                 Section {
+                    TextField("Prévenir à partir de (en %)", value: $parametres.pourcentageAlerteSeuil, format: .number)
+                } header: {
+                    Text("Alerte sur l'accueil")
+                } footer: {
+                    Text("L'accueil affiche une alerte quand le chiffre d'affaires encaissé atteint ce pourcentage de la franchise de TVA ou du plafond micro.")
+                }
+                Section {
                     Toggle("Valeurs vérifiées pour \(String(parametres.annee))", isOn: $parametres.verifie)
                 } footer: {
                     Text("Ces valeurs changent par loi de finances : vérifiez-les chaque début d'année sur service-public.fr ou urssaf.fr.")

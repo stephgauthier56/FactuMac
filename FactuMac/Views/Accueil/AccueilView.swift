@@ -20,10 +20,17 @@ struct AccueilView: View {
         TableauDeBord(paiements: paiements, factures: factures, devis: devis)
     }
 
+    /// Alertes de seuils de l'année en cours ; aucune tant que les paramètres de l'année ne sont pas chargés.
+    private var alertes: [AlerteSeuil] {
+        let t = tableau
+        guard let p = parametres.first(where: { $0.annee == t.annee }) else { return [] }
+        return t.alertesSeuils(p)
+    }
+
     var body: some View {
         Group {
             if debutant {
-                AccueilSimple(tableau: tableau, entreprise: entreprises.first, declarations: declarations)
+                AccueilSimple(tableau: tableau, entreprise: entreprises.first, declarations: declarations, alertes: alertes)
             } else {
                 tableauComplet
             }
@@ -61,6 +68,8 @@ struct AccueilView: View {
                     Text(salutation(e))
                         .font(.title2.weight(.semibold))
                 }
+
+                BandeauSeuils(alertes: alertes) { navigation.rubrique = .urssaf }
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16, alignment: .top)], spacing: 16) {
                     carteMois(t)

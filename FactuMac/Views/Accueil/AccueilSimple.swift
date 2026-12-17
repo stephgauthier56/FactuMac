@@ -6,6 +6,7 @@ struct AccueilSimple: View {
     let tableau: TableauDeBord
     let entreprise: Entreprise?
     let declarations: [DeclarationURSSAF]
+    var alertes: [AlerteSeuil] = []
 
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
@@ -29,6 +30,11 @@ struct AccueilSimple: View {
                     Text("Que veux-tu faire ?").font(.title2).foregroundStyle(.secondary)
                 }
                 .padding(.top, 8)
+
+                if !alertes.isEmpty {
+                    BandeauSeuils(alertes: alertes) { navigation.rubrique = .urssaf }
+                        .frame(maxWidth: 1000)
+                }
 
                 HStack(spacing: 18) {
                     GrosBouton(titre: "Faire une facture", detail: "5 petites étapes, environ 2 minutes",
