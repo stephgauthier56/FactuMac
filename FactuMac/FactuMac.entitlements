@@ -9,6 +9,9 @@
 	     avec un certificat Developer ID. -->
 	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>
+	<!-- Signet de sécurité : retrouver le dossier de sauvegarde choisi (iCloud Drive…) d'un lancement à l'autre. -->
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
 	<key>com.apple.security.network.client</key>

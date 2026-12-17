@@ -15,6 +15,7 @@ struct MiseAJourView: View {
             } footer: {
                 Text("Accueil épuré et création des factures et devis pas à pas, une question à la fois. Le formulaire complet reste accessible par « Mode avancé ».")
             }
+            SauvegardeSection()
             Section("Mises à jour") {
                 Toggle("Rechercher automatiquement les mises à jour", isOn: $maj.verificationAutomatique)
                 Toggle("Accepter les pré-versions", isOn: $maj.accepterPreversions)
@@ -39,7 +40,7 @@ struct MiseAJourView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460)
+        .frame(width: 540)
         .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -165,11 +165,54 @@ final class GestionBases {
         for suffixe in ["", "-shm", "-wal"] {
             try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffixe))
         }
-        // Dossier des pièces volumineuses (PDF archivés) que SwiftData range à côté du fichier.
-        let support = "." + url.deletingPathExtension().lastPathComponent + "_SUPPORT"
-        try? FileManager.default.removeItem(at: dossier.appending(path: support))
+        try? FileManager.default.removeItem(at: dossierPieces(base))
     }
 
     /// Emplacement du fichier d'une base (pour l'afficher ou la sauvegarder).
     func emplacement(_ base: BaseDonnees) -> URL { dossier.appending(path: base.fichier) }
+
+    /// Dossier des pièces volumineuses (PDF archivés) que SwiftData range à côté du fichier de la base.
+    func dossierPieces(_ base: BaseDonnees) -> URL {
+        let nom = "." + (base.fichier as NSString).deletingPathExtension + "_SUPPORT"
+        return dossier.appending(path: nom)
+    }
+
+    /// Enregistre les modifications en cours de la base ouverte (avant une sauvegarde).
+    func enregistrerCourante() throws {
+        try conteneur.mainContext.save()
+    }
+
+    /// Ajoute une base à partir d'une copie de fichier (restauration d'une sauvegarde).
+    /// La base est vérifiée à l'ouverture ; elle n'est pas ouverte. Rien n'est écrasé.
+    @discardableResult
+    func importer(fichier: URL, pieces: URL?, nom: String) throws -> BaseDonnees {
+        let n = try verifierNom(nom)
+        let base = BaseDonnees(id: UUID(), nom: n, fichier: "Base-\(UUID().uuidString).store", dateCreation: Date())
+        let fm = FileManager.default
+        do {
+            try fm.copyItem(at: fichier, to: emplacement(base))
+            if let pieces, fm.fileExists(atPath: pieces.path) {
+                try fm.copyItem(at: pieces, to: dossierPieces(base))
+            }
+            let c = try Self.ouvrirConteneur(base, dossier: dossier, schema: schema)
+            _ = try c.mainContext.fetchCount(FetchDescriptor<Entreprise>())
+        } catch {
+            try? fm.removeItem(at: emplacement(base))
+            try? fm.removeItem(at: dossierPieces(base))
+            throw error
+        }
+        bases.append(base)
+        try enregistrerRegistre()
+        return base
+    }
+
+    /// Premier nom libre de la forme « Principale (restaurée) », « Principale (restaurée 2) »…
+    func nomLibre(_ souhaite: String) -> String {
+        var nom = souhaite
+        var n = 2
+        while bases.contains(where: { $0.nom.compare(nom, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) {
+            nom = "\(souhaite) \(n)"; n += 1
+        }
+        return nom
+    }
 }
