@@ -2,7 +2,8 @@ import SwiftUI
 import SwiftData
 
 enum Rubrique: String, CaseIterable, Identifiable, Hashable {
-    case accueil, clients, catalogue, devis, factures, paiements, livreRecettes, urssaf, entreprise
+    // Nouvelles rubriques à la fin : ⌘1 à ⌘9 gardent leur sens.
+    case accueil, clients, catalogue, devis, factures, paiements, livreRecettes, urssaf, entreprise, achats
 
     var id: Self { self }
 
@@ -17,6 +18,7 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
         case .livreRecettes: "Livre de recettes"
         case .urssaf: "Déclaration URSSAF"
         case .entreprise: "Mon entreprise"
+        case .achats: "Registre des achats"
         }
     }
 
@@ -31,14 +33,17 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
         case .livreRecettes: "book.closed"
         case .urssaf: "building.columns"
         case .entreprise: "briefcase"
+        case .achats: "cart"
         }
     }
 
     var estDisponible: Bool { true }
 
-    /// Raccourci clavier : ⌘1 à ⌘9, dans l'ordre de la barre latérale.
-    var raccourci: KeyEquivalent {
-        KeyEquivalent(Character(String((Rubrique.allCases.firstIndex(of: self) ?? 0) + 1)))
+    /// Raccourci clavier : ⌘1 à ⌘9 pour les neuf premières rubriques, ⌘0 pour la dixième.
+    var raccourci: KeyEquivalent? {
+        let rang = (Rubrique.allCases.firstIndex(of: self) ?? 0) + 1
+        guard rang <= 10 else { return nil }
+        return KeyEquivalent(Character(String(rang % 10)))
     }
 }
 
@@ -111,11 +116,14 @@ struct CommandesNavigation: Commands {
     var body: some Commands {
         CommandMenu("Aller") {
             ForEach(Rubrique.allCases) { r in
-                Button(r.titre) {
-                    navigation?.demande = r
+                if let touche = r.raccourci {
+                    Button(r.titre) { navigation?.demande = r }
+                        .keyboardShortcut(touche, modifiers: .command)
+                        .disabled(navigation == nil)
+                } else {
+                    Button(r.titre) { navigation?.demande = r }
+                        .disabled(navigation == nil)
                 }
-                    .keyboardShortcut(r.raccourci, modifiers: .command)
-                    .disabled(navigation == nil)
             }
         }
     }
@@ -150,7 +158,7 @@ struct ContentView: View {
                     ForEach([Rubrique.clients, .catalogue, .devis, .factures]) { ligne($0) }
                 }
                 Section("Suivi") {
-                    ForEach([Rubrique.paiements, .livreRecettes, .urssaf]) { ligne($0) }
+                    ForEach([Rubrique.paiements, .achats, .livreRecettes, .urssaf]) { ligne($0) }
                 }
                 Section("Réglages") {
                     ligne(.entreprise)
@@ -223,6 +231,8 @@ struct ContentView: View {
                 URSSAFView()
             case .entreprise?:
                 EntrepriseView()
+            case .achats?:
+                AchatsView()
             case nil:
                 ContentUnavailableView("Choisissez une rubrique", systemImage: "sidebar.left")
             }
@@ -246,7 +256,7 @@ struct ContentView: View {
         switch r {
         case .paiements where n > 0: return n > 1 ? "\(n) factures à encaisser" : "1 facture à encaisser"
         case .devis where n > 0: return n > 1 ? "\(n) devis en attente de réponse" : "1 devis en attente de réponse"
-        default: return "\(r.titre) (⌘\(String(r.raccourci.character)))"
+        default: return r.raccourci.map { "\(r.titre) (⌘\(String($0.character)))" } ?? r.titre
         }
     }
 }

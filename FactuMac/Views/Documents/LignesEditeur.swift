@@ -12,6 +12,7 @@ struct LignesEditeur: View {
     @State private var mandats = false
     @State private var aide = false
     @Query(sort: \Article.reference) private var articles: [Article]
+    @Query(sort: \Achat.date, order: .reverse) private var achats: [Achat]
 
     var body: some View {
         Section {
@@ -20,7 +21,7 @@ struct LignesEditeur: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(Array(lignes.enumerated()), id: \.element.id) { index, ligne in
-                LigneLigne(ligne: ligne, client: client, articles: articles,
+                LigneLigne(ligne: ligne, client: client, articles: articles, achats: achats,
                            peutMonter: index > 0, peutDescendre: index < lignes.count - 1,
                            supprimer: { supprimer(ligne) },
                            deplacer: { deplacer(ligne, $0) })
@@ -67,6 +68,7 @@ private struct LigneLigne: View {
     @Bindable var ligne: Ligne
     let client: Client?
     let articles: [Article]
+    let achats: [Achat]
     let peutMonter: Bool
     let peutDescendre: Bool
     let supprimer: () -> Void
@@ -123,6 +125,21 @@ private struct LigneLigne: View {
                     Divider()
                     Button("Enregistrer dans le catalogue…") { versCatalogue = EditionArticle(article: nil, ligne: ligne) }
                         .disabled(ligne.designation.isEmpty || articles.contains { $0.reference == ligne.referenceArticle })
+                    if ligne.type != .prestation {
+                        Divider()
+                        let proposes = RegistreAchats.aReprendre(pour: ligne, client: client, parmi: achats)
+                        Menu("Reprendre un achat du registre") {
+                            ForEach(proposes) { a in
+                                Button("\(ContenuDocument.date(a.date)) · \(a.fournisseur) · \(a.designation) · \(Montant.texte(a.montant))") {
+                                    ligne.reprendre(a)
+                                }
+                            }
+                        }
+                        .disabled(proposes.isEmpty)
+                        if ligne.achat != nil {
+                            Button("Détacher l'achat") { ligne.achat = nil }
+                        }
+                    }
                     Divider()
                     Button("Supprimer la ligne", role: .destructive, action: supprimer)
                 } label: {
@@ -175,6 +192,14 @@ private struct LigneLigne: View {
             }
             .font(.callout)
             .padding(.leading, 148)
+
+            if ligne.type != .prestation, let achat = ligne.achat {
+                Label("Achat du \(ContenuDocument.date(achat.date)) chez \(achat.fournisseur)\(achat.aUnJustificatif ? "" : " · sans justificatif")",
+                      systemImage: "cart")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 148)
+            }
 
             if ligne.type == .debours {
                 HStack(spacing: 8) {
