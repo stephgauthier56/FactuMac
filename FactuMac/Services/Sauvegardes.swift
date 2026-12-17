@@ -46,9 +46,9 @@ final class Sauvegardes {
         static let derniere = "sauvegardeDerniere"
     }
 
-    static let nomFiche = "sauvegarde.json"
-    static let nomFichierBase = "base.store"
-    static let nomPieces = "Pièces"
+    nonisolated static let nomFiche = "sauvegarde.json"
+    nonisolated static let nomFichierBase = "base.store"
+    nonisolated static let nomPieces = "Pièces"
 
     var automatique: Bool { didSet { preferences.set(automatique, forKey: Cles.automatique) } }
     /// Nombre de jours entre deux sauvegardes automatiques (1 = chaque jour).
