@@ -1,15 +1,18 @@
 import SwiftUI
+import AppKit
 import SwiftData
 import UniformTypeIdentifiers
 
 struct LivreRecettesView: View {
     @Environment(\.modelContext) private var contexte
     @Query(sort: \Paiement.date) private var paiements: [Paiement]
+    @Query(filter: #Predicate<Facture> { $0.estEmise }) private var factures: [Facture]
 
     @State private var annee = Calendar.current.component(.year, from: Date())
     @State private var exportCSV = false
     @State private var exportPDF = false
     @State private var trimestriel = false
+    @State private var erreurDossier: String?
 
     private var livre: LivreRecettes { LivreRecettes(paiements: paiements, annee: annee) }
 
@@ -89,6 +92,8 @@ struct LivreRecettesView: View {
                 Menu {
                     Button("Exporter en CSV…") { exportCSV = true }
                     Button("Exporter en PDF…") { exportPDF = true }
+                    Divider()
+                    Button("Dossier comptable complet…") { exporterDossier() }
                 } label: {
                     Label("Exporter", systemImage: "square.and.arrow.up")
                 }
@@ -98,6 +103,31 @@ struct LivreRecettesView: View {
                       defaultFilename: "Livre de recettes \(annee).csv") { _ in }
         .fileExporter(isPresented: $exportPDF, document: FichierPDF(donnees: exportPDF ? livre.pdf(entreprise: .courante(contexte)) : Data()),
                       contentType: .pdf, defaultFilename: "Livre de recettes \(annee).pdf") { _ in }
+        .alert("Export impossible", isPresented: Binding(get: { erreurDossier != nil }, set: { if !$0 { erreurDossier = nil } })) {
+            Button("OK") { erreurDossier = nil }
+        } message: {
+            Text(erreurDossier ?? "")
+        }
+    }
+
+    /// Choix d'un dossier, puis création de « Dossier comptable AAAA » dedans,
+    /// affiché ensuite dans le Finder.
+    private func exporterDossier() {
+        let panneau = NSOpenPanel()
+        panneau.canChooseDirectories = true
+        panneau.canChooseFiles = false
+        panneau.canCreateDirectories = true
+        panneau.allowsMultipleSelection = false
+        panneau.prompt = "Exporter ici"
+        panneau.message = "Où créer le dossier comptable \(String(annee)) ? Il contiendra le récapitulatif, le livre de recettes, le registre des factures et les PDF des factures."
+        guard panneau.runModal() == .OK, let parent = panneau.url else { return }
+        let dossier = DossierComptable(factures: factures, paiements: paiements, annee: annee)
+        do {
+            let url = try dossier.ecrire(dans: parent, entreprise: .courante(contexte))
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } catch {
+            erreurDossier = error.localizedDescription
+        }
     }
 }
 
