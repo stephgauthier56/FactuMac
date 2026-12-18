@@ -21,18 +21,19 @@ struct AccueilView: View {
     }
 
     /// Alertes de seuils de l'année en cours ; aucune tant que les paramètres de l'année ne sont pas chargés.
-    private var alertes: [AlerteSeuil] {
-        let t = tableau
+    private func alertes(_ t: TableauDeBord) -> [AlerteSeuil] {
         guard let p = parametres.first(where: { $0.annee == t.annee }) else { return [] }
         return t.alertesSeuils(p)
     }
 
     var body: some View {
+        // Un seul calcul du tableau de bord par affichage.
+        let t = tableau
         Group {
             if debutant {
-                AccueilSimple(tableau: tableau, entreprise: entreprises.first, declarations: declarations, alertes: alertes)
+                AccueilSimple(tableau: t, entreprise: entreprises.first, declarations: declarations, alertes: alertes(t))
             } else {
-                tableauComplet
+                tableauComplet(t)
             }
         }
         .navigationTitle("Accueil")
@@ -56,20 +57,19 @@ struct AccueilView: View {
         .sheet(isPresented: $nouveauClient) { ClientFormView(client: nil) }
         .onAppear {
             _ = Entreprise.courante(contexte)
-            _ = ParametresFiscaux.pour(tableau.annee, contexte: contexte)
+            _ = ParametresFiscaux.pour(Calendar.current.component(.year, from: Date()), contexte: contexte)
         }
     }
 
-    private var tableauComplet: some View {
-        let t = tableau
-        return ScrollView {
+    private func tableauComplet(_ t: TableauDeBord) -> some View {
+        ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let e = entreprises.first, !e.nom.isEmpty {
                     Text(salutation(e))
                         .font(.title2.weight(.semibold))
                 }
 
-                BandeauSeuils(alertes: alertes) { navigation.rubrique = .urssaf }
+                BandeauSeuils(alertes: alertes(t)) { navigation.rubrique = .urssaf }
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16, alignment: .top)], spacing: 16) {
                     carteMois(t)

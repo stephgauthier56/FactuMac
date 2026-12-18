@@ -37,8 +37,6 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    var estDisponible: Bool { true }
-
     /// Raccourci clavier : ⌘1 à ⌘9 pour les neuf premières rubriques, ⌘0 pour la dixième.
     var raccourci: KeyEquivalent? {
         let rang = (Rubrique.allCases.firstIndex(of: self) ?? 0) + 1
@@ -137,12 +135,21 @@ struct ContentView: View {
     @Query(filter: #Predicate<Devis> { $0.statutRaw == "envoye" }) private var devisEnvoyes: [Devis]
 
     /// Pastilles de la barre latérale : factures à encaisser, devis en attente de réponse.
-    private func pastille(_ r: Rubrique) -> Int {
-        switch r {
-        case .paiements: facturesEmises.filter { $0.type != .avoir && $0.resteDu > 0 }.count
-        case .devis: devisEnvoyes.count
-        default: 0
+    private struct Pastilles {
+        var paiements = 0
+        var devis = 0
+
+        func nombre(_ r: Rubrique) -> Int {
+            switch r {
+            case .paiements: paiements
+            case .devis: devis
+            default: 0
+            }
         }
+    }
+
+    private var pastilles: Pastilles {
+        Pastilles(paiements: facturesEmises.filter(\.estAEncaisser).count, devis: devisEnvoyes.count)
     }
 
     /// Couleur des libellés choisie pour la base ouverte, sinon couleurs du système.
@@ -151,17 +158,19 @@ struct ContentView: View {
     @State private var colonnes: NavigationSplitViewVisibility = .all
 
     var body: some View {
+        // Compté une fois par affichage, et non deux fois par ligne de la barre latérale.
+        let pastilles = pastilles
         NavigationSplitView(columnVisibility: $colonnes) {
             List(selection: $navigation.rubrique) {
-                ligne(.accueil)
+                ligne(.accueil, pastilles)
                 Section("Ventes") {
-                    ForEach([Rubrique.clients, .catalogue, .devis, .factures]) { ligne($0) }
+                    ForEach([Rubrique.clients, .catalogue, .devis, .factures]) { ligne($0, pastilles) }
                 }
                 Section("Suivi") {
-                    ForEach([Rubrique.paiements, .achats, .livreRecettes, .urssaf]) { ligne($0) }
+                    ForEach([Rubrique.paiements, .achats, .livreRecettes, .urssaf]) { ligne($0, pastilles) }
                 }
                 Section("Réglages") {
-                    ligne(.entreprise)
+                    ligne(.entreprise, pastilles)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -239,20 +248,20 @@ struct ContentView: View {
         }
     }
 
-    private func ligne(_ r: Rubrique) -> some View {
-        Label {
+    private func ligne(_ r: Rubrique, _ pastilles: Pastilles) -> some View {
+        let n = pastilles.nombre(r)
+        return Label {
             Text(r.titre)
         } icon: {
             IconeRubrique(symbole: r.symbole, couleur: couleurLibelles)
         }
-        .foregroundStyle(r.estDisponible ? (couleurLibelles ?? .primary) : Color.secondary)
-        .badge(pastille(r))
-        .help(aide(r))
+        .foregroundStyle(couleurLibelles ?? .primary)
+        .badge(n)
+        .help(aide(r, n))
         .tag(r)
     }
 
-    private func aide(_ r: Rubrique) -> String {
-        let n = pastille(r)
+    private func aide(_ r: Rubrique, _ n: Int) -> String {
         switch r {
         case .paiements where n > 0: return n > 1 ? "\(n) factures à encaisser" : "1 facture à encaisser"
         case .devis where n > 0: return n > 1 ? "\(n) devis en attente de réponse" : "1 devis en attente de réponse"

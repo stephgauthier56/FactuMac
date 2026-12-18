@@ -28,7 +28,7 @@ enum FacturXML {
             ?? f.client.map { Coordonnees(client: $0) }
             ?? Coordonnees(nom: "Client", adresse: [])
         let t = f.totaux
-        let lignes = f.lignesTriees
+        let lignes = f.lignesOrdonnees
         let estAvoir = f.type == .avoir
         let mentionTVA = e.mentionTVA.trimmingCharacters(in: .whitespaces).isEmpty
             ? "TVA non applicable, art. 293 B du CGI" : e.mentionTVA
@@ -314,9 +314,7 @@ enum FacturXML {
     static func montant(_ v: Decimal) -> String { decimal(Montant.arrondi(v), decimales: 2) }
 
     static func prix(_ v: Decimal) -> String {
-        var entree = v, sortie = Decimal()
-        NSDecimalRound(&sortie, &entree, 4, .plain)
-        return decimal(sortie, decimales: 2)
+        decimal(Montant.arrondi(v, decimales: 4), decimales: 2)
     }
 
     static func quantite(_ v: Decimal) -> String {

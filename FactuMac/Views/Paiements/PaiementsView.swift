@@ -11,17 +11,13 @@ struct PaiementsView: View {
     @State private var saisie: Facture?
     @State private var selectionFactures: Set<Facture.ID> = []
 
-    private var aEncaisser: [Facture] {
-        factures.filter { $0.type != .avoir && $0.resteDu > 0 }
-            .sorted { $0.dateEcheance < $1.dateEcheance }
-    }
-
-    private var totalDu: Decimal { aEncaisser.reduce(0) { $0 + $1.resteDu } }
-    private var totalRetard: Decimal {
-        aEncaisser.filter { $0.statutReglement() == .enRetard }.reduce(0) { $0 + $1.resteDu }
-    }
+    private var aEncaisser: [Facture] { Facture.aEncaisser(factures) }
 
     var body: some View {
+        // Calculés une seule fois par affichage.
+        let aEncaisser = aEncaisser
+        let totalDu = aEncaisser.reduce(Decimal(0)) { $0 + $1.resteDu }
+        let totalRetard = aEncaisser.filter { $0.statutReglement() == .enRetard }.reduce(Decimal(0)) { $0 + $1.resteDu }
         VSplitView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 24) {

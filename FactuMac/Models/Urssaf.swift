@@ -105,12 +105,7 @@ struct CalculURSSAF: Equatable {
     var total: Decimal { cotisations + cfp + impot }
 
     /// L'URSSAF se déclare en euros entiers.
-    static func caADeclarer(_ ca: Decimal) -> Decimal {
-        var entree = ca
-        var sortie = Decimal()
-        NSDecimalRound(&sortie, &entree, 0, .plain)
-        return sortie
-    }
+    static func caADeclarer(_ ca: Decimal) -> Decimal { Montant.arrondi(ca, decimales: 0) }
 
     init(chiffreAffaires ca: Decimal, parametres p: ParametresFiscaux, versementLiberatoire: Bool) {
         let base = Self.caADeclarer(ca)

@@ -177,7 +177,7 @@ enum Conversion {
     /// Facture complète du devis (sans acompte).
     static func facture(depuis devis: Devis, entreprise: Entreprise, contexte: ModelContext) -> Facture {
         let f = nouvelleFacture(.standard, devis: devis, entreprise: entreprise, contexte: contexte)
-        copier(devis.lignesTriees, vers: f)
+        copier(devis.lignesOrdonnees, vers: f)
         return f
     }
 
@@ -196,7 +196,7 @@ enum Conversion {
     /// Facture de solde : prix total du devis, acomptes émis déduits.
     static func solde(depuis devis: Devis, entreprise: Entreprise, contexte: ModelContext) -> Facture {
         let f = nouvelleFacture(.solde, devis: devis, entreprise: entreprise, contexte: contexte)
-        copier(devis.lignesTriees, vers: f)
+        copier(devis.lignesOrdonnees, vers: f)
         return f
     }
 
@@ -216,9 +216,9 @@ enum Conversion {
             let t = facture.totaux
             a.lignes.append(Ligne(designation: "Annulation de la facture de solde \(facture.numero ?? "") (prestations, acomptes déduits)",
                                   quantite: 1, prixUnitaire: t.prestations - t.acomptes))
-            copier(facture.lignesTriees.filter { $0.type == .debours }, vers: a)
+            copier(facture.lignesOrdonnees.filter { $0.type == .debours }, vers: a)
         } else {
-            copier(facture.lignesTriees, vers: a)
+            copier(facture.lignesOrdonnees, vers: a)
         }
         return a
     }
@@ -231,7 +231,7 @@ enum Conversion {
         d.pourcentageAcompte = devis.pourcentageAcompte
         d.validiteJours = entreprise.validiteDevisJours
         d.notes = devis.notes
-        for l in devis.lignesTriees { d.lignes.append(l.copie()) }
+        for l in devis.lignesOrdonnees { d.lignes.append(l.copie()) }
         return d
     }
 
@@ -243,7 +243,7 @@ enum Conversion {
         f.numeroBonCommande = ""
         f.adresseExecution = facture.adresseExecution
         f.notes = facture.notes
-        for l in facture.lignesTriees where l.quantite > 0 { f.lignes.append(l.copie()) }
+        for l in facture.lignesOrdonnees where l.quantite > 0 { f.lignes.append(l.copie()) }
         return f
     }
 }

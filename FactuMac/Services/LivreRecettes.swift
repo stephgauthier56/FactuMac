@@ -16,7 +16,7 @@ struct EcritureRecette: Identifiable, Hashable {
         id = p.persistentModelID
         date = p.date
         client = p.facture?.nomClient ?? ""
-        nature = p.estAnnulation ? "Annulation" : p.nature
+        nature = p.nature
         recette = p.recette
         debours = p.partDebours
         mode = p.mode.libelle
@@ -48,19 +48,15 @@ struct LivreRecettes {
         var id: String { libelle }
     }
 
-    func totauxMensuels(calendrier: Calendar = .current) -> [Soustotal] {
-        PeriodeURSSAF.periodes(annee: annee, periodicite: .mensuelle, calendrier: calendrier).map { p in
+    func totaux(_ periodicite: PeriodiciteURSSAF, calendrier: Calendar = .current) -> [Soustotal] {
+        PeriodeURSSAF.periodes(annee: annee, periodicite: periodicite, calendrier: calendrier).map { p in
             let e = ecritures.filter { p.contient($0.date) }
             return Soustotal(libelle: p.libelle, recettes: e.reduce(0) { $0 + $1.recette }, debours: e.reduce(0) { $0 + $1.debours })
         }
     }
 
-    func totauxTrimestriels(calendrier: Calendar = .current) -> [Soustotal] {
-        PeriodeURSSAF.periodes(annee: annee, periodicite: .trimestrielle, calendrier: calendrier).map { p in
-            let e = ecritures.filter { p.contient($0.date) }
-            return Soustotal(libelle: p.libelle, recettes: e.reduce(0) { $0 + $1.recette }, debours: e.reduce(0) { $0 + $1.debours })
-        }
-    }
+    func totauxMensuels(calendrier: Calendar = .current) -> [Soustotal] { totaux(.mensuelle, calendrier: calendrier) }
+    func totauxTrimestriels(calendrier: Calendar = .current) -> [Soustotal] { totaux(.trimestrielle, calendrier: calendrier) }
 
     // MARK: Export CSV (séparateur « ; », virgule décimale : s'ouvre directement dans Numbers ou Excel)
 

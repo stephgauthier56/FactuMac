@@ -41,10 +41,10 @@ struct FacturesListeView: View {
             }
     }
 
-    private var resume: String {
-        let n = filtrees.count
-        let total = filtrees.reduce(Decimal(0)) { $0 + ($1.type == .avoir ? -1 : 1) * $1.totaux.netAPayer }
-        let du = filtrees.reduce(Decimal(0)) { $0 + $1.resteDu }
+    private func resume(_ liste: [Facture]) -> String {
+        let n = liste.count
+        let total = liste.reduce(Decimal(0)) { $0 + ($1.type == .avoir ? -1 : 1) * $1.totaux.netAPayer }
+        let du = liste.reduce(Decimal(0)) { $0 + $1.resteDu }
         var texte = "\(n) \(n > 1 ? "documents" : "document") · \(Montant.texte(total))"
         if du > 0 { texte += " · reste dû \(Montant.texte(du))" }
         return texte
@@ -57,6 +57,9 @@ struct FacturesListeView: View {
 
     var body: some View {
         @Bindable var navigation = navigation
+        // Filtrage et tri faits une seule fois par affichage.
+        let liste = filtrees
+        let anomalies = anomalies
         NavigationStack {
             VStack(spacing: 0) {
                 if !anomalies.isEmpty {
@@ -66,7 +69,7 @@ struct FacturesListeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.orange.opacity(0.1))
                 }
-                Table(filtrees, selection: $selection) {
+                Table(liste, selection: $selection) {
                     TableColumn("Numéro") { f in
                         Text(f.numero ?? "Brouillon")
                             .monospacedDigit()
@@ -97,7 +100,7 @@ struct FacturesListeView: View {
                     }
                     .width(ideal: 90)
                 }
-                BarreResume(texte: resume)
+                BarreResume(texte: resume(liste))
             }
             .contextMenu(forSelectionType: Facture.ID.self) { ids in
                 if let f = unique(ids) {
@@ -136,7 +139,7 @@ struct FacturesListeView: View {
                     } actions: {
                         Button("Nouvelle facture", action: nouvelle)
                     }
-                } else if filtrees.isEmpty {
+                } else if liste.isEmpty {
                     ContentUnavailableView.search(text: recherche)
                 }
             }

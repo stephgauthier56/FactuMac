@@ -43,6 +43,15 @@ struct ContenuDocument {
         q.formatted(.number.locale(Locale(identifier: "fr_FR")))
     }
 
+    /// Unité accordée en nombre : « 3 heures », « 1,5 heure », « 2 mois ». Seul un mot simple est mis au
+    /// pluriel ; abréviations (« h », « m² », « u. ») et expressions (« jour homme ») restent telles quelles.
+    static func unite(_ unite: String, quantite q: Decimal) -> String {
+        let u = unite.trimmingCharacters(in: .whitespaces)
+        guard abs(q) >= 2, u.count >= 3, u.allSatisfy({ $0.isLetter || $0 == "-" }), u.last?.isLetter == true,
+              u.lowercased() == u, let fin = u.last, !"sxz".contains(fin) else { return u }
+        return u.hasSuffix("eau") || u.hasSuffix("eu") ? u + "x" : u + "s"
+    }
+
     private static func imprimer(_ lignes: [Ligne]) -> (prestations: [LigneImprimee], debours: [LigneImprimee]) {
         var p: [LigneImprimee] = []
         var d: [LigneImprimee] = []
@@ -55,7 +64,8 @@ struct ContenuDocument {
                 var detail = l.referenceArticle.isEmpty ? "" : "Réf. \(l.referenceArticle)"
                 if l.type == .frais { detail += (detail.isEmpty ? "" : " · ") + "Frais refacturés" }
                 if l.remise != 0 { detail += (detail.isEmpty ? "" : " · ") + "Remise \(Montant.texte(l.remise))" }
-                let q = quantite(l.quantite) + (l.unite.isEmpty ? "" : " \(l.unite)")
+                let unite = Self.unite(l.unite, quantite: l.quantite)
+                let q = quantite(l.quantite) + (unite.isEmpty ? "" : " \(unite)")
                 p.append(LigneImprimee(designation: l.designation, detail: detail, quantite: q,
                                        prixUnitaire: Montant.texte(l.prixUnitaire), montant: Montant.texte(l.montant)))
             }
@@ -70,7 +80,7 @@ struct ContenuDocument {
         let client = Coordonnees.decode(devis.clientFige)
             ?? devis.client.map { Coordonnees(client: $0) }
             ?? Coordonnees(nom: "Client à choisir", adresse: [])
-        let lignes = Self.imprimer(devis.lignesTriees)
+        let lignes = Self.imprimer(devis.lignesOrdonnees)
         let t = devis.totaux
 
         var infos = [Info(libelle: "Date", valeur: Self.date(devis.dateEmission)),
@@ -104,7 +114,7 @@ struct ContenuDocument {
         let client = Coordonnees.decode(facture.clientFige)
             ?? facture.client.map { Coordonnees(client: $0) }
             ?? Coordonnees(nom: "Client à choisir", adresse: [])
-        let lignes = Self.imprimer(facture.lignesTriees)
+        let lignes = Self.imprimer(facture.lignesOrdonnees)
         let t = facture.totaux
 
         var infos = [Info(libelle: "Date d'émission", valeur: Self.date(facture.dateEmission))]
