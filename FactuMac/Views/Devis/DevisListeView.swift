@@ -36,16 +36,18 @@ struct DevisListeView: View {
         }
     }
 
-    private var resume: String {
-        let n = filtres.count
-        let total = filtres.reduce(Decimal(0)) { $0 + $1.totaux.total }
+    private func resume(_ liste: [Devis]) -> String {
+        let n = liste.count
+        let total = liste.reduce(Decimal(0)) { $0 + $1.totaux.total }
         return "\(n) devis · \(Montant.texte(total))"
     }
 
     var body: some View {
         @Bindable var navigation = navigation
+        // Filtrage fait une seule fois par affichage.
+        let liste = filtres
         NavigationStack {
-            Table(filtres, selection: $selection) {
+            Table(liste, selection: $selection) {
                 TableColumn("Numéro") { d in
                     Text(d.numero ?? "Brouillon")
                         .monospacedDigit()
@@ -65,7 +67,7 @@ struct DevisListeView: View {
                 TableColumn("Statut") { d in StatutDevisBadge(statut: d.statut, expire: d.estExpire()) }
                     .width(ideal: 90)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { BarreResume(texte: resume) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { BarreResume(texte: resume(liste)) }
             .contextMenu(forSelectionType: Devis.ID.self) { ids in
                 if let d = unique(ids) {
                     Button("Ouvrir") { navigation.devisOuvert = d }
@@ -94,7 +96,7 @@ struct DevisListeView: View {
                     } actions: {
                         Button("Nouveau devis", action: nouveau)
                     }
-                } else if filtres.isEmpty {
+                } else if liste.isEmpty {
                     if recherche.isEmpty {
                         ContentUnavailableView("Aucun devis « \(filtre.rawValue.lowercased()) »", systemImage: "line.3.horizontal.decrease.circle")
                     } else {

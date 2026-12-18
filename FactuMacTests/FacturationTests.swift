@@ -169,3 +169,16 @@ struct EmissionTests {
         #expect(!particulier.mentions.contains { $0.contains("40 €") })
     }
 }
+
+struct UniteTests {
+    @Test func lUniteSAccordeAvecLaQuantite() {
+        #expect(ContenuDocument.unite("heure", quantite: 3) == "heures")
+        #expect(ContenuDocument.unite("heure", quantite: Decimal(string: "1.5")!) == "heure")
+        #expect(ContenuDocument.unite("jour", quantite: 2) == "jours")
+        #expect(ContenuDocument.unite("demi-journée", quantite: 4) == "demi-journées")
+        #expect(ContenuDocument.unite("mois", quantite: 6) == "mois")
+        #expect(ContenuDocument.unite("h", quantite: 3) == "h")
+        #expect(ContenuDocument.unite("jour homme", quantite: 3) == "jour homme")
+        #expect(ContenuDocument.unite("", quantite: 3) == "")
+    }
+}

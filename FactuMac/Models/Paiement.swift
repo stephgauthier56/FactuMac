@@ -107,6 +107,14 @@ extension Facture {
         return max(0, totaux.netAPayer - montantAvoirs - montantEncaisse)
     }
 
+    /// Facture émise (hors avoir) dont il reste quelque chose à encaisser.
+    var estAEncaisser: Bool { estEmise && type != .avoir && resteDu > 0 }
+
+    /// Factures à encaisser, de l'échéance la plus proche à la plus lointaine.
+    static func aEncaisser(_ factures: [Facture]) -> [Facture] {
+        factures.filter(\.estAEncaisser).sorted { $0.dateEcheance < $1.dateEcheance }
+    }
+
     func statutReglement(au jour: Date = Date()) -> StatutReglement {
         if !estEmise { return .brouillon }
         if type == .avoir { return .avoir }

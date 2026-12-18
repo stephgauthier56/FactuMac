@@ -8,12 +8,26 @@ struct TableauDeBord {
     let factures: [Facture]
     let devis: [Devis]
 
+    /// Listes calculées une seule fois : l'accueil les consulte plusieurs fois à chaque affichage.
+    let aEncaisser: [Facture]
+    let enRetard: [Facture]
+    let devisARelancer: [Devis]
+
     init(jour: Date = Date(), calendrier: Calendar = .current, paiements: [Paiement], factures: [Facture], devis: [Devis]) {
         self.jour = jour
         self.calendrier = calendrier
         self.paiements = paiements
         self.factures = factures
         self.devis = devis
+
+        let aEncaisser = Facture.aEncaisser(factures)
+        self.aEncaisser = aEncaisser
+        enRetard = aEncaisser.filter { $0.statutReglement(au: jour) == .enRetard }
+        // Devis envoyés sans réponse : expirés d'abord, puis les plus anciens.
+        devisARelancer = devis.filter { $0.statut == .envoye }
+            .map { ($0, $0.estExpire(au: jour)) }
+            .sorted { a, b in a.1 != b.1 ? a.1 : a.0.dateEmission < b.0.dateEmission }
+            .map(\.0)
     }
 
     var annee: Int { calendrier.component(.year, from: jour) }
@@ -53,26 +67,10 @@ struct TableauDeBord {
 
     // MARK: Factures
 
-    var aEncaisser: [Facture] {
-        factures.filter { $0.estEmise && $0.type != .avoir && $0.resteDu > 0 }
-            .sorted { $0.dateEcheance < $1.dateEcheance }
-    }
-
-    var enRetard: [Facture] { aEncaisser.filter { $0.statutReglement(au: jour) == .enRetard } }
     var totalDu: Decimal { aEncaisser.reduce(0) { $0 + $1.resteDu } }
     var totalRetard: Decimal { enRetard.reduce(0) { $0 + $1.resteDu } }
 
     // MARK: Devis
-
-    /// Devis envoyés sans réponse : expirés d'abord, puis les plus anciens.
-    var devisARelancer: [Devis] {
-        devis.filter { $0.statut == .envoye }
-            .sorted {
-                let (a, b) = ($0.estExpire(au: jour), $1.estExpire(au: jour))
-                if a != b { return a }
-                return $0.dateEmission < $1.dateEmission
-            }
-    }
 
     /// Devis acceptés pour lesquels aucune facture de solde (ou facture complète) n'existe encore.
     var devisAFacturer: [Devis] {
@@ -81,8 +79,6 @@ struct TableauDeBord {
         }
         .sorted { ($0.dateAcceptation ?? $0.dateEmission) < ($1.dateAcceptation ?? $1.dateEmission) }
     }
-
-    var montantDevisEnAttente: Decimal { devisARelancer.reduce(0) { $0 + $1.totaux.total } }
 
     // MARK: Brouillons
 

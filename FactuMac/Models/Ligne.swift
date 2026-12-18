@@ -110,10 +110,11 @@ final class MandatDebours {
 }
 
 enum Montant {
-    static func arrondi(_ valeur: Decimal) -> Decimal {
+    /// Arrondi commercial, au centime par défaut.
+    static func arrondi(_ valeur: Decimal, decimales: Int = 2) -> Decimal {
         var entree = valeur
         var sortie = Decimal()
-        NSDecimalRound(&sortie, &entree, 2, .plain)
+        NSDecimalRound(&sortie, &entree, decimales, .plain)
         return sortie
     }
 

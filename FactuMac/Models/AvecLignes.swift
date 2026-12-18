@@ -40,3 +40,19 @@ extension AvecLignes {
 
 extension Devis: AvecLignes {}
 extension Facture: AvecLignes {}
+
+/// Ce qu'un devis et une facture ont en commun pour désigner leur client.
+protocol AvecClient: AnyObject {
+    var client: Client? { get }
+    var clientFige: Data? { get }
+}
+
+extension AvecClient {
+    /// Nom du client figé à l'émission, sinon celui de la fiche client.
+    var nomClient: String {
+        Coordonnees.decode(clientFige)?.nom ?? client?.nomAffiche ?? "Sans client"
+    }
+}
+
+extension Devis: AvecClient {}
+extension Facture: AvecClient {}

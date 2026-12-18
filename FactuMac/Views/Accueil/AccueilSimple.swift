@@ -224,9 +224,7 @@ struct ChoixEncaissementView: View {
     @Environment(\.dismiss) private var fermer
     @State private var choisie: Facture?
 
-    private var aEncaisser: [Facture] {
-        factures.filter { $0.type != .avoir && $0.resteDu > 0 }.sorted { $0.dateEcheance < $1.dateEcheance }
-    }
+    private var aEncaisser: [Facture] { Facture.aEncaisser(factures) }
 
     var body: some View {
         if let choisie {

@@ -51,10 +51,6 @@ final class Devis {
         set { statutRaw = newValue.rawValue }
     }
 
-    var estModifiable: Bool { statut == .brouillon }
-
-    var lignesTriees: [Ligne] { lignes.sorted { $0.ordre < $1.ordre } }
-
     var totaux: Totaux { Totaux(lignes: lignes) }
 
     var dateFinValidite: Date {
@@ -74,10 +70,5 @@ final class Devis {
 
     var montantAcompteDemande: Decimal {
         Montant.arrondi(totaux.prestations * pourcentageAcompte / 100)
-    }
-
-    var nomClient: String {
-        if let clientFige, let c = try? JSONDecoder().decode(Coordonnees.self, from: clientFige) { return c.nom }
-        return client?.nomAffiche ?? "Sans client"
     }
 }

@@ -69,8 +69,6 @@ final class Facture {
         set { typeRaw = newValue.rawValue }
     }
 
-    var lignesTriees: [Ligne] { lignes.sorted { $0.ordre < $1.ordre } }
-
     var dateEcheance: Date {
         Calendar.current.date(byAdding: .day, value: delaiPaiementJours, to: dateEmission) ?? dateEmission
     }
@@ -88,11 +86,6 @@ final class Facture {
 
     var totaux: Totaux {
         Totaux(lignes: lignes, acomptes: acomptesDeduits.reduce(0) { $0 + $1.montant })
-    }
-
-    var nomClient: String {
-        if let clientFige, let c = try? JSONDecoder().decode(Coordonnees.self, from: clientFige) { return c.nom }
-        return client?.nomAffiche ?? "Sans client"
     }
 }
 
