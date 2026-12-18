@@ -248,7 +248,10 @@ private struct FactureEmise: View {
             get: { aAnnuler != nil }, set: { if !$0 { aAnnuler = nil } }
         ), titleVisibility: .visible) {
             Button("Ajouter l'écriture d'annulation", role: .destructive) {
-                if let p = aAnnuler { try? Encaissement.annuler(p, contexte: contexte) }
+                if let p = aAnnuler {
+                    do { try Encaissement.annuler(p, contexte: contexte) }
+                    catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                }
                 aAnnuler = nil
             }
         } message: {
