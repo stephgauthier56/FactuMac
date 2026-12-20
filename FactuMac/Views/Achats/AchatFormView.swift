@@ -218,6 +218,8 @@ struct AchatFormView: View {
         a.notes = notes
         if a.justificatif != justificatif { a.justificatif = justificatif }
         a.nomJustificatif = nomJustificatif
+        // Vérifié à l'enregistrement : la facture reçue par Super PDP est classée.
+        a.aVerifier = false
         // Les brouillons qui reprennent l'achat suivent la correction ; les factures émises ne changent plus.
         for l in a.lignes where l.facture != nil && l.facture?.estEmise != true {
             l.reprendre(a)

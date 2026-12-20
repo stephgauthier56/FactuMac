@@ -23,6 +23,9 @@ final class Client {
     var siret: String = ""
     var tvaIntracom: String = ""
     var codeNAF: String = ""
+    /// Adresse de facturation électronique (annuaire des plateformes agréées), sans le préfixe « 0225: ».
+    /// Vide : le SIREN sert d'adresse.
+    var adresseFacturation: String = ""
 
     var adresse: String = ""
     var complementAdresse: String = ""
@@ -70,6 +73,7 @@ struct ClientBrouillon: Equatable {
     var siret = ""
     var tvaIntracom = ""
     var codeNAF = ""
+    var adresseFacturation = ""
     var adresse = ""
     var complementAdresse = ""
     var codePostal = ""
@@ -88,6 +92,7 @@ struct ClientBrouillon: Equatable {
         siret = client.siret
         tvaIntracom = client.tvaIntracom
         codeNAF = client.codeNAF
+        adresseFacturation = client.adresseFacturation
         adresse = client.adresse
         complementAdresse = client.complementAdresse
         codePostal = client.codePostal
@@ -112,6 +117,7 @@ struct ClientBrouillon: Equatable {
         client.siret = type == .professionnel ? IdentifiantsEntreprise.chiffres(siret) : ""
         client.tvaIntracom = type == .professionnel ? tvaIntracom.replacingOccurrences(of: " ", with: "").uppercased() : ""
         client.codeNAF = type == .professionnel ? codeNAF : ""
+        client.adresseFacturation = type == .professionnel ? AnnuaireFacturation.normaliser(adresseFacturation) : ""
         client.adresse = adresse
         client.complementAdresse = complementAdresse
         client.codePostal = codePostal
@@ -129,6 +135,7 @@ struct ClientBrouillon: Equatable {
         siret = trouvee.siret
         tvaIntracom = trouvee.tvaIntracom ?? ""
         codeNAF = trouvee.codeNAF
+        adresseFacturation = ""
         adresse = trouvee.adresse
         complementAdresse = ""
         codePostal = trouvee.codePostal

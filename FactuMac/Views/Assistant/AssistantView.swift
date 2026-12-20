@@ -10,6 +10,7 @@ struct AssistantView: View {
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
     @Environment(EtatStripe.self) private var stripe: EtatStripe?
+    @Environment(EtatSuperPDP.self) private var superpdp: EtatSuperPDP?
 
     @State private var etape = 1
     @State private var validationEnCours = false
@@ -197,7 +198,7 @@ struct AssistantView: View {
             Task {
                 defer { validationEnCours = false }
                 do {
-                    try await document.valider(entreprise, contexte: contexte, stripe: stripe)
+                    try await document.valider(entreprise, contexte: contexte, stripe: stripe, superpdp: superpdp)
                     withAnimation { etape = 5 }
                 } catch {
                     erreur = AlerteErreur(message: error.localizedDescription)

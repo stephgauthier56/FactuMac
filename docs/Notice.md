@@ -1,7 +1,7 @@
 ---
-title: "FactuMac 1.1 — Notice d'utilisation"
+title: "FactuMac 1.2 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
-date: "Version 1.1, décembre 2026"
+date: "Version 1.2, décembre 2026"
 lang: fr
 ---
 
@@ -9,7 +9,7 @@ lang: fr
 
 FactuMac est une application macOS de facturation pour une micro-entreprise en prestations de services libérales (BNC), en franchise de TVA. Elle couvre tout le cycle : fiche client retrouvée par SIRET, devis, factures d'acompte et de solde, avoirs, débours, encaissements, livre de recettes et déclaration de chiffre d'affaires à l'URSSAF.
 
-Toutes les données restent sur votre Mac. Aucune connexion n'est nécessaire, sauf pour rechercher une entreprise par son SIRET (annuaire public des entreprises, sans compte ni clé).
+Toutes les données restent sur votre Mac. Une connexion n'est nécessaire que pour rechercher une entreprise par son SIRET (annuaire public, sans compte ni clé) et pour les services que vous choisissez de régler : paiement par carte (Stripe) et facture électronique (Super PDP).
 
 **Se déplacer.** ⌘1 à ⌘9 ouvrent les rubriques, ⌘0 le registre des achats (menu **Aller**). Dans la barre latérale, le nombre à côté de **Devis** indique les devis en attente de réponse, et celui à côté de **Paiements** les factures à encaisser.
 
@@ -203,6 +203,39 @@ Avec un compte Stripe, chaque facture émise peut porter un **lien de paiement p
 
 **Passer en réel.** Activez votre compte Stripe (SIRET, RIB), créez la même clé en mode réel (`rk_live_…`), puis dans FactuMac **Retirer la clé** et saisissez la nouvelle.
 
+# Facture électronique (Super PDP)
+
+Depuis le 1er septembre 2026, toute entreprise doit pouvoir **recevoir** ses factures fournisseurs par une plateforme agréée ; à partir du 1er septembre 2027, les factures à des entreprises françaises devront aussi être **émises** par une plateforme agréée. FactuMac passe par **Super PDP**, sans aucune manipulation une fois réglé :
+
+- chaque facture émise à une entreprise établie en France est **déposée automatiquement** (format Factur-X), puis suivie : déposée, reçue par la plateforme du client, mise à disposition, approuvée, refusée… ;
+- chaque paiement enregistré (virement, Wero, carte) est **déclaré encaissé** à la plateforme, ce qui couvre l'e-reporting des paiements de prestations ;
+- les **factures de vos fournisseurs** reçues par Super PDP arrivent dans le **registre des achats**, avec leur PDF, marquées « à vérifier ».
+
+FactuMac se synchronise à l'ouverture, en revenant dans l'app (au plus toutes les 10 minutes), juste après chaque émission, et par **Synchroniser maintenant**. Sans connexion, la file attend et repart à la synchronisation suivante. Une alerte ne s'affiche qu'en cas de rejet, de refus ou de litige, ou à l'arrivée d'une facture fournisseur.
+
+**Coût.** Super PDP facture l'accès par API **0,01 € HT par facture**, avec un **minimum de 10 € HT par an**, plus 2 € HT une seule fois pour la vérification d'identité. Pour quelques dizaines de factures par an, comptez donc 10 € HT par an. Mon entreprise › Facture électronique affiche une estimation calculée sur vos factures des douze derniers mois.
+
+**Mise en route.**
+
+1. Créez un compte sur **superpdp.tech** et faites vérifier votre identité et votre entreprise (SIREN).
+2. Pour **recevoir** vos factures par Super PDP, acceptez pendant l'inscription d'inscrire votre adresse de réception dans l'annuaire. Si une autre plateforme les reçoit déjà (Abby par exemple), voir *Changer de plateforme de réception* plus bas.
+3. Ouvrez **Applications**, puis **Nouvelle application…**, choisissez votre entreprise et cliquez sur **Créer**.
+4. Copiez aussitôt le **client_id** et le **client_secret** : le secret ne s'affiche qu'une fois. Ne les envoyez ni par e-mail ni dans une discussion.
+5. Dans FactuMac, rubrique **Mon entreprise**, section **Facture électronique (Super PDP)** : collez les deux valeurs puis **Enregistrer et tester**. FactuMac vérifie l'entreprise auprès de Super PDP, range les identifiants dans le trousseau du Mac (pour cette base seulement) et renseigne votre adresse de facturation électronique.
+6. Émettez une facture : sa fiche indique **Transmise**, puis le dernier statut reçu.
+
+La base de démonstration n'accepte qu'une application du **bac à sable** Super PDP ; une vraie base n'accepte qu'une application du compte réel. Ainsi, aucune vraie facture ne part d'un essai.
+
+**Adresse de facturation électronique.** C'est l'adresse à laquelle une entreprise reçoit ses factures dans l'annuaire ; ce n'est pas toujours son SIREN. La fiche client a un champ **Adresse de facturation électronique** et un bouton **Annuaire** qui la cherche. Laissée vide, FactuMac la cherche tout seul juste avant d'émettre, et prend le SIREN si le client n'est pas encore inscrit.
+
+**Rejet ou refus.** Une facture rejetée par la plateforme (format, adresse inconnue…) est marquée **Rejetée** avec le motif. Corrigez la cause (souvent l'adresse du client), créez un avoir et une nouvelle facture si le contenu était faux, ou utilisez **Renvoyer à Super PDP** si seule l'adresse ou la connexion était en cause. Un refus ou un litige vient du client : réglez-le avec lui, par un avoir si besoin.
+
+**Factures reçues.** Elles arrivent dans **Achats** avec une enveloppe orange et le filtre **Reçus à vérifier** : ouvrez-les, choisissez la catégorie et la destination (pour mon activité, débours, refacturé), puis enregistrez.
+
+**Non transmises.** Les factures aux particuliers et aux clients étrangers ne passent pas par la plateforme ; leur déclaration (e-reporting) viendra dans une version suivante, avant septembre 2027. Les factures émises avant le réglage ne partent pas toutes seules : **Transmettre à Super PDP** dans leur fiche.
+
+**Changer de plateforme de réception.** C'est la nouvelle plateforme qui fait le changement dans l'annuaire : inscrivez votre adresse chez Super PDP (étape 2), l'ancienne plateforme est prévenue et a 5 jours ouvrés pour s'y opposer, puis l'annuaire est mis à jour sous 15 jours ouvrés. Comptez environ un mois. Gardez une copie de vos factures reçues chez l'ancienne plateforme, et ne la résiliez qu'une fois l'annuaire à jour.
+
 # Registre des achats
 
 Rubrique **Registre des achats** (⌘0) : vos dépenses, avec leur pièce justificative.
@@ -284,7 +317,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront passer par une plateforme agréée. FactuMac produit le format Factur-X, mais n'envoie pas encore les factures à une plateforme.
+- **Facturation électronique :** les factures aux entreprises françaises passent par Super PDP (voir *Facture électronique*). L'e-reporting des ventes aux particuliers et aux clients étrangers n'est pas encore géré.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).
 

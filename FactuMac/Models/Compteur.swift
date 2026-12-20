@@ -25,6 +25,8 @@ struct Coordonnees: Codable, Hashable {
     var estProfessionnel: Bool = true
     /// Adresse détaillée, pour les données structurées Factur-X. Absente des documents émis avant la v0.8.
     var postale: AdressePostale?
+    /// Adresse de facturation électronique (annuaire) ; absente avant la v1.2 : le SIREN en tient lieu.
+    var adresseElectronique: String?
 
     var siren: String { String(IdentifiantsEntreprise.chiffres(siret).prefix(9)) }
 
@@ -53,6 +55,7 @@ struct Coordonnees: Codable, Hashable {
         )
         postale = AdressePostale(ligne1: e.adresse, ligne2: e.complementAdresse, codePostal: e.codePostal,
                                  ville: e.ville, pays: "France")
+        adresseElectronique = e.adresseFacturation.isEmpty ? nil : e.adresseFacturation
     }
 
     init(client c: Client) {
@@ -69,6 +72,13 @@ struct Coordonnees: Codable, Hashable {
         )
         postale = AdressePostale(ligne1: c.adresse, ligne2: c.complementAdresse, codePostal: c.codePostal,
                                  ville: c.ville, pays: pays.isEmpty ? "France" : pays)
+        if c.type == .professionnel && !c.adresseFacturation.isEmpty { adresseElectronique = c.adresseFacturation }
+    }
+
+    /// Adresse de facturation électronique (schéma 0225) : celle de l'annuaire, à défaut le SIREN.
+    var adresseFacturation: String? {
+        if let a = adresseElectronique, !a.isEmpty { return a }
+        return siren.count == 9 ? siren : nil
     }
 
     /// Adresse détaillée ; à défaut, reconstituée à partir des lignes imprimées (« 56000 Vannes »).

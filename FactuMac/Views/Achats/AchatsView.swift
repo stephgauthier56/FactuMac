@@ -18,11 +18,12 @@ struct AchatsView: View {
     @State private var erreur: String?
 
     enum Filtre: String, CaseIterable, Identifiable {
-        case tous, aRefacturer, debours, frais, interne, sansJustificatif
+        case tous, aVerifier, aRefacturer, debours, frais, interne, sansJustificatif
         var id: Self { self }
         var libelle: String {
             switch self {
             case .tous: "Tous"
+            case .aVerifier: "Reçus à vérifier"
             case .aRefacturer: "À refacturer"
             case .debours: "Débours"
             case .frais: "Refacturés"
@@ -34,6 +35,7 @@ struct AchatsView: View {
         func garde(_ a: Achat) -> Bool {
             switch self {
             case .tous: true
+            case .aVerifier: a.aVerifier
             case .aRefacturer: a.etatRefacturation == .aRefacturer || a.etatRefacturation == .enCours
             case .debours: a.destination == .debours
             case .frais: a.destination == .frais
@@ -66,7 +68,14 @@ struct AchatsView: View {
                     .width(ideal: 85)
                 TableColumn("Fournisseur") { a in
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(a.fournisseur.isEmpty ? "—" : a.fournisseur)
+                        HStack(spacing: 4) {
+                            Text(a.fournisseur.isEmpty ? "—" : a.fournisseur)
+                            if a.superpdpID > 0 {
+                                Image(systemName: a.aVerifier ? "envelope.badge" : "envelope")
+                                    .foregroundStyle(a.aVerifier ? .orange : .secondary)
+                                    .help(a.aVerifier ? "Reçue par Super PDP : catégorie et destination à vérifier" : "Reçue par Super PDP")
+                            }
+                        }
                         if !a.numeroFacture.isEmpty {
                             Text(a.numeroFacture).font(.caption).monospaced().foregroundStyle(.secondary)
                         }

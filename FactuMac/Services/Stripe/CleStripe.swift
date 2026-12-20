@@ -12,11 +12,13 @@ protocol CoffreStripe: Sendable {
 
 /// Clés rangées dans le trousseau de session macOS.
 struct TrousseauStripe: CoffreStripe {
-    static let service = "fr.factumac.stripe"
+    /// Service du trousseau : « fr.factumac.stripe » pour Stripe, « fr.factumac.superpdp » pour Super PDP.
+    var service = "fr.factumac.stripe"
+    var libelle = "FactuMac – clé Stripe"
 
     private func requete(_ base: UUID) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: Self.service,
+         kSecAttrService as String: service,
          kSecAttrAccount as String: base.uuidString]
     }
 
@@ -34,7 +36,7 @@ struct TrousseauStripe: CoffreStripe {
         supprimer(base: base)
         var q = requete(base)
         q[kSecValueData as String] = Data(cle.utf8)
-        q[kSecAttrLabel as String] = "FactuMac – clé Stripe"
+        q[kSecAttrLabel as String] = libelle
         let statut = SecItemAdd(q as CFDictionary, nil)
         guard statut == errSecSuccess else {
             throw NSError(domain: NSOSStatusErrorDomain, code: Int(statut),

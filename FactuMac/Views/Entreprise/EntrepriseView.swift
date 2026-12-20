@@ -83,6 +83,8 @@ private struct EntrepriseFormulaire: View {
 
             SectionStripe()
 
+            SectionSuperPDP(entreprise: entreprise)
+
             Section {
                 TextField("Mention TVA", text: $entreprise.mentionTVA)
                 Stepper(value: $entreprise.delaiPaiementJours, in: 0...60, step: 5) {
@@ -269,6 +271,117 @@ private struct SectionStripe: View {
             } catch {
                 erreur = error.localizedDescription
             }
+        }
+    }
+}
+
+/// Réglage de la facture électronique : application Super PDP de l'utilisateur, coût, dernière synchronisation.
+private struct SectionSuperPDP: View {
+    @Bindable var entreprise: Entreprise
+    @Environment(EtatSuperPDP.self) private var superpdp: EtatSuperPDP?
+    @Environment(GestionBases.self) private var bases
+    @Environment(\.modelContext) private var contexte
+    @Query(filter: #Predicate<Facture> { $0.estEmise }) private var factures: [Facture]
+    @State private var clientID = ""
+    @State private var secret = ""
+    @State private var enCours = false
+    @State private var message: String?
+    @State private var erreur: String?
+
+    /// Factures émises sur les douze derniers mois qui seraient transmises (base de l'estimation).
+    private var facturesParAn: Int {
+        let debut = Calendar.current.date(byAdding: .year, value: -1, to: Date()) ?? Date()
+        return factures.filter { $0.dateEmission >= debut && Transmission.concernee($0) }.count
+    }
+
+    var body: some View {
+        Section {
+            if let superpdp {
+                if let c = superpdp.configuration {
+                    LabeledContent("Application") {
+                        HStack(spacing: 6) {
+                            if c.bacASable {
+                                Text("BAC À SABLE").font(.caption2.bold()).foregroundStyle(.white)
+                                    .padding(.horizontal, 4).background(.orange, in: RoundedRectangle(cornerRadius: 3))
+                            }
+                            Text(c.apercu).monospaced()
+                        }
+                    }
+                    LabeledContent("Entreprise chez Super PDP", value: c.entreprise)
+                    LabeledContent("Mon adresse de facturation") {
+                        TextField("Adresse", text: $entreprise.adresseFacturation, prompt: Text("SIREN par défaut"))
+                            .labelsHidden().monospaced()
+                    }
+                    if let d = superpdp.derniereSynchronisation {
+                        LabeledContent("Dernière synchronisation", value: d.formatted(date: .abbreviated, time: .shortened))
+                    }
+                    if let r = superpdp.dernierRapport, let e = r.erreur {
+                        Label(e, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    }
+                    HStack {
+                        Button("Synchroniser maintenant") {
+                            agir { _ = await superpdp.synchroniser(contexte: contexte) }
+                        }
+                        .disabled(superpdp.synchronisationEnCours)
+                        Button("Retirer l'application", role: .destructive) {
+                            superpdp.retirer()
+                            message = nil
+                        }
+                    }
+                } else {
+                    TextField("Identifiant client (client_id)", text: $clientID)
+                        .monospaced()
+                    SecureField("Secret (client_secret)", text: $secret)
+                    Button("Enregistrer et tester") { enregistrer() }
+                        .disabled(clientID.trimmingCharacters(in: .whitespaces).isEmpty || secret.isEmpty)
+                }
+                if enCours || superpdp.synchronisationEnCours { ProgressView().controlSize(.small) }
+                if let message { Label(message, systemImage: "checkmark.circle").foregroundStyle(.green) }
+                if let erreur { Label(erreur, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                LabeledContent("Coût estimé") {
+                    Text(Self.estimation(facturesParAn))
+                }
+            }
+        } header: {
+            Text("Facture électronique (Super PDP)")
+        } footer: {
+            Text(bases.courante.estDemo
+                ? "Base de démonstration : seule une application du bac à sable Super PDP est acceptée, aucune vraie facture ne part."
+                : "Les factures émises à des entreprises françaises sont déposées automatiquement chez Super PDP, qui les transmet à la plateforme du client ; leurs statuts et vos encaissements sont suivis, et les factures de vos fournisseurs arrivent dans Achats. Super PDP facture l'accès par API 0,01 € HT par facture, avec un minimum de 10 € HT par an. Les identifiants sont rangés dans le trousseau du Mac, pour cette base seulement.")
+        }
+        .disabled(enCours)
+    }
+
+    /// « 24 factures par an : 10 € HT (minimum annuel) ».
+    static func estimation(_ nombre: Int) -> String {
+        let cout = max(Decimal(10), Decimal(nombre) / 100)
+        let pluriel = nombre > 1 ? "factures" : "facture"
+        let minimum = Decimal(nombre) / 100 < 10 ? " (minimum annuel)" : ""
+        return "\(nombre) \(pluriel) sur 12 mois : \(Montant.texte(cout)) HT par an\(minimum)"
+    }
+
+    private func enregistrer() {
+        guard let superpdp else { return }
+        agir {
+            do {
+                try await superpdp.enregistrer(clientID: clientID, secret: secret, entreprise: entreprise)
+                clientID = ""
+                secret = ""
+                message = "Super PDP a accepté l'application."
+                await superpdp.synchroniser(contexte: contexte)
+            } catch {
+                erreur = error.localizedDescription
+            }
+        }
+    }
+
+    private func agir(_ action: @escaping () async -> Void) {
+        enCours = true
+        message = nil
+        erreur = nil
+        Task {
+            defer { enCours = false }
+            await action()
         }
     }
 }

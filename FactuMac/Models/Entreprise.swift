@@ -10,6 +10,8 @@ final class Entreprise {
     var nomCommercial: String = ""
     var siret: String = ""
     var codeAPE: String = ""
+    /// Mon adresse de facturation électronique (annuaire), sans « 0225: ». Vide : le SIREN.
+    var adresseFacturation: String = ""
 
     var adresse: String = ""
     var complementAdresse: String = ""
