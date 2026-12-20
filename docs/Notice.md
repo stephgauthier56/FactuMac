@@ -1,7 +1,7 @@
 ---
-title: "FactuMac 1.0 — Notice d'utilisation"
+title: "FactuMac 1.1 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
-date: "Version 1.0, décembre 2026"
+date: "Version 1.1, décembre 2026"
 lang: fr
 ---
 
@@ -284,7 +284,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront passer par une plateforme agréée. FactuMac 1.0 produit le format Factur-X, mais n'envoie pas encore les factures à une plateforme.
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront passer par une plateforme agréée. FactuMac produit le format Factur-X, mais n'envoie pas encore les factures à une plateforme.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).
 
