@@ -35,11 +35,9 @@ final class EtatSuperPDP {
     private(set) var synchronisationEnCours = false
 
     @ObservationIgnored private(set) var service: any ServiceSuperPDP = ClientSuperPDP()
-    @ObservationIgnored private var coffre: any CoffreStripe = Self.trousseau
+    @ObservationIgnored private var coffre: any CoffreStripe = TrousseauStripe.superPDP
     @ObservationIgnored private var base: BaseDonnees?
     @ObservationIgnored private var preferences: UserDefaults = .standard
-
-    static let trousseau = TrousseauStripe(service: "fr.factumac.superpdp", libelle: "FactuMac – Super PDP")
 
     init() {}
 
@@ -145,5 +143,10 @@ final class EtatSuperPDP {
 
 extension EnvironmentValues {
     /// Coffre des identifiants Super PDP injectable.
-    @Entry var coffreSuperPDP: any CoffreStripe = EtatSuperPDP.trousseau
+    @Entry var coffreSuperPDP: any CoffreStripe = TrousseauStripe.superPDP
+}
+
+extension TrousseauStripe {
+    /// Identifiants Super PDP : rangés comme les clés Stripe, sous un autre service du trousseau.
+    static let superPDP = TrousseauStripe(service: "fr.factumac.superpdp", libelle: "FactuMac – Super PDP")
 }
