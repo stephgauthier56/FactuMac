@@ -61,6 +61,12 @@ final class EtatSuperPDP {
         let e = try await service.entreprise(id)
         if base.estDemo && !e.estBacASable { throw ErreurSuperPDP.bacASableAttendu }
         if !base.estDemo && e.estBacASable { throw ErreurSuperPDP.productionAttendue }
+        // Super PDP refuse toute facture dont le vendeur n'est pas l'entreprise du compte.
+        let monSiren = String(IdentifiantsEntreprise.chiffres(entreprise.siret).prefix(9))
+        if e.numero.count == 9, e.numero.allSatisfy(\.isNumber), e.numero != monSiren {
+            throw ErreurSuperPDP.sirenDifferent(compte: e.numero, entreprise: monSiren,
+                                                siretPropose: base.estDemo ? AnnuaireFacturation.siretValide(pour: e.numero) : nil)
+        }
         let c = ConfigurationSuperPDP(identifiants: id, bacASable: e.estBacASable, entreprise: e.nom)
         let texte = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
         try coffre.enregistrer(texte, base: base.id)

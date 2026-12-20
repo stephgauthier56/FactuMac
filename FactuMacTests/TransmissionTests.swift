@@ -267,6 +267,14 @@ struct TransmissionTests {
         #expect(!etat.estConfigure)
 
         service.entrepriseReponse.estBacASable = true
+        // Le SIREN du compte (000000002) n'est pas celui de Mon entreprise : refusé, avec un SIRET proposé.
+        let propose = try #require(AnnuaireFacturation.siretValide(pour: "000000002"))
+        #expect(propose.hasPrefix("000000002") && IdentifiantsEntreprise.estSIRETValide(propose))
+        await #expect(throws: ErreurSuperPDP.sirenDifferent(compte: "000000002", entreprise: "732829320", siretPropose: propose)) {
+            try await etat.enregistrer(clientID: "a", secret: "b", entreprise: entreprise)
+        }
+        #expect(!etat.estConfigure)
+        entreprise.siret = propose
         service.annuaireReponse = [EntreeAnnuaire(adresse: "315143296_144472", nom: "Burger Queen", estActive: true)]
         try await etat.enregistrer(clientID: " a ", secret: "b", entreprise: entreprise)
         #expect(etat.configuration?.identifiants == IdentifiantsSuperPDP(clientID: "a", secret: "b"))

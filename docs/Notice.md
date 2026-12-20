@@ -226,6 +226,8 @@ FactuMac se synchronise à l'ouverture, en revenant dans l'app (au plus toutes l
 
 La base de démonstration n'accepte qu'une application du **bac à sable** Super PDP ; une vraie base n'accepte qu'une application du compte réel. Ainsi, aucune vraie facture ne part d'un essai.
 
+Le SIRET de **Mon entreprise** doit correspondre au SIREN de l'entreprise du compte Super PDP : sinon toutes les factures seraient refusées, et FactuMac refuse l'application. Dans le bac à sable, l'entreprise est fictive (SIREN 000000002 pour Burger Queen) : FactuMac indique alors le SIRET à mettre dans la base de démonstration.
+
 **Adresse de facturation électronique.** C'est l'adresse à laquelle une entreprise reçoit ses factures dans l'annuaire ; ce n'est pas toujours son SIREN. La fiche client a un champ **Adresse de facturation électronique** et un bouton **Annuaire** qui la cherche. Laissée vide, FactuMac la cherche tout seul juste avant d'émettre, et prend le SIREN si le client n'est pas encore inscrit.
 
 **Rejet ou refus.** Une facture rejetée par la plateforme (format, adresse inconnue…) est marquée **Rejetée** avec le motif. Corrigez la cause (souvent l'adresse du client), créez un avoir et une nouvelle facture si le contenu était faux, ou utilisez **Renvoyer à Super PDP** si seule l'adresse ou la connexion était en cause. Un refus ou un litige vient du client : réglez-le avec lui, par un avoir si besoin.

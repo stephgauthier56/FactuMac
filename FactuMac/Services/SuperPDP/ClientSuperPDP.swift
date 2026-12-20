@@ -56,6 +56,8 @@ enum ErreurSuperPDP: LocalizedError, Equatable {
     case bacASableAttendu
     case productionAttendue
     case refus(String)
+    /// Le compte Super PDP est rattaché à un autre SIREN que Mon entreprise ; SIRET proposé en démonstration.
+    case sirenDifferent(compte: String, entreprise: String, siretPropose: String?)
     case reponse(Int, String)
     case reponseIllisible
 
@@ -67,6 +69,10 @@ enum ErreurSuperPDP: LocalizedError, Equatable {
         case .bacASableAttendu: "La base de démonstration n'accepte qu'une application du bac à sable Super PDP, pour qu'aucune vraie facture ne parte."
         case .productionAttendue: "Ces identifiants sont ceux du bac à sable : dans une vraie base, utilisez une application de votre compte Super PDP réel."
         case .refus(let message): "Super PDP refuse la facture : \(message)"
+        case .sirenDifferent(let compte, let entreprise, let siret):
+            "Ce compte Super PDP est rattaché au SIREN \(compte), mais Mon entreprise indique \(entreprise.isEmpty ? "aucun SIRET" : "le SIREN \(entreprise)") : toutes les factures seraient refusées."
+                + (siret.map { " Dans cette base de démonstration, mettez le SIRET \($0) dans Mon entreprise, puis recommencez." }
+                   ?? " Corrigez le SIRET dans Mon entreprise ou utilisez l'application du bon compte.")
         case .reponse(let code, let message): "Super PDP a répondu avec une erreur (\(code)) : \(message)"
         case .reponseIllisible: "La réponse de Super PDP est illisible."
         }
@@ -319,6 +325,16 @@ enum AnnuaireFacturation {
         var a = adresse.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "")
         if a.hasPrefix("0225:") { a.removeFirst(5) }
         return a
+    }
+
+    /// Premier SIRET valide (clé de contrôle) pour un SIREN, y compris un SIREN fictif du bac à sable.
+    static func siretValide(pour siren: String) -> String? {
+        guard siren.count == 9, siren.allSatisfy(\.isNumber) else { return nil }
+        for nic in 1...99_999 {
+            let siret = siren + String(format: "%05d", nic)
+            if IdentifiantsEntreprise.estSIRETValide(siret) { return siret }
+        }
+        return nil
     }
 
     /// Adresse à retenir pour un client : celle de son SIRET, sinon celle du SIREN seul, sinon la seule active.
