@@ -19,7 +19,7 @@ struct AssistantTests {
         try #require(try contexte.fetch(FetchDescriptor<Client>()).first)
     }
 
-    @Test func parcoursFactureJusquAuPaiement() throws {
+    @Test func parcoursFactureJusquAuPaiement() async throws {
         let navigation = Navigation()
         navigation.nouvelleFactureGuidee(contexte: contexte)
         let document = try #require(navigation.assistant?.document)
@@ -33,7 +33,7 @@ struct AssistantTests {
         #expect(document.etapeDeReprise == 4)
         let entreprise = Entreprise.courante(contexte)
         #expect(document.problemes(entreprise) == [])
-        try document.valider(entreprise, contexte: contexte)
+        try await document.valider(entreprise, contexte: contexte, stripe: nil)
         #expect(document.estTermine)
         #expect(document.numero != nil)
         #expect(document.pdf != nil)
@@ -43,7 +43,7 @@ struct AssistantTests {
         #expect(f.resteDu == 0)
     }
 
-    @Test func parcoursDevis() throws {
+    @Test func parcoursDevis() async throws {
         let navigation = Navigation()
         navigation.nouveauDevisGuide(pour: try client(), contexte: contexte)
         #expect(navigation.assistant?.etapeInitiale == 2)
@@ -53,7 +53,7 @@ struct AssistantTests {
         document.objet = "Formation"
         let entreprise = Entreprise.courante(contexte)
         #expect(document.problemes(entreprise) == [])
-        try document.valider(entreprise, contexte: contexte)
+        try await document.valider(entreprise, contexte: contexte, stripe: nil)
         #expect(document.estTermine)
         #expect(document.total == 300)
     }
