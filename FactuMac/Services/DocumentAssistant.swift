@@ -113,10 +113,10 @@ enum DocumentAssistant {
         }
     }
 
-    /// Émet la facture ou finalise le devis.
-    func valider(_ entreprise: Entreprise, contexte: ModelContext) throws {
+    /// Émet la facture (avec son lien de paiement par carte si Stripe est réglé) ou finalise le devis.
+    func valider(_ entreprise: Entreprise, contexte: ModelContext, stripe: EtatStripe?) async throws {
         switch self {
-        case .facture(let f): try Emission.emettre(f, entreprise: entreprise, contexte: contexte)
+        case .facture(let f): try await EmissionFacture.emettre(f, entreprise: entreprise, contexte: contexte, stripe: stripe)
         case .devis(let d): try Emission.finaliser(d, entreprise: entreprise, contexte: contexte)
         }
     }

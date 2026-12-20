@@ -32,6 +32,9 @@ struct ContenuDocument {
     var couleur: String = ""
     /// Logo de l'entreprise (PNG préparé par `LogoEntreprise`), affiché en haut à gauche.
     var logo: Data?
+    /// Lien de paiement par carte (Stripe), imprimé avec son QR code ; vide s'il n'y en a pas.
+    var lienPaiement: String = ""
+    var lienPaiementTest = false
 
     static let mentionDebours = "Débours (art. 267 II 2° du CGI) : sommes avancées au nom et pour le compte du client, refacturées au centime près et exclues du chiffre d'affaires."
 
@@ -180,6 +183,10 @@ struct ContenuDocument {
                   zoneAcceptation: false, notes: facture.notes)
         couleur = entreprise.couleurDocuments
         logo = entreprise.logo
+        if banque && facture.lienPaiementActif && !facture.lienPaiementURL.isEmpty {
+            lienPaiement = facture.lienPaiementURL
+            lienPaiementTest = facture.lienPaiementTest
+        }
     }
 
     private init(titre: String, numero: String, estBrouillon: Bool, emetteur: Coordonnees, client: Coordonnees,

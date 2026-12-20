@@ -114,7 +114,9 @@ enum Validation {
 /// Tout est enregistré d'un bloc ; en cas d'échec rien n'est conservé, pas même le numéro.
 @MainActor
 enum Emission {
-    static func emettre(_ facture: Facture, entreprise: Entreprise, contexte: ModelContext, le date: Date = Date()) throws {
+    /// `lien` : lien de paiement par carte créé juste avant, imprimé sur la facture (voir `PaiementEnLigne`).
+    static func emettre(_ facture: Facture, entreprise: Entreprise, contexte: ModelContext, le date: Date = Date(),
+                        lien: LienStripe? = nil) throws {
         guard !facture.estEmise else { throw ErreurEmission.dejaEmis }
         let p = Validation.problemes(facture: facture, entreprise: entreprise)
         guard p.isEmpty else { throw ErreurEmission.incomplet(p) }
@@ -127,6 +129,13 @@ enum Emission {
                 facture.acomptesFiges = try JSONEncoder().encode(facture.acomptesDeduits)
             }
             facture.estEmise = true
+            if let lien {
+                facture.lienPaiementURL = lien.url
+                facture.lienPaiementID = lien.id
+                facture.lienPaiementActif = true
+                facture.lienPaiementTest = lien.estTest
+                facture.lienPaiementMontant = facture.totaux.netAPayer
+            }
             let visuel = RenduPDF.pdf(ContenuDocument(facture: facture, entreprise: entreprise))
             // Facture électronique Factur-X ; en cas d'échec imprévu, le PDF simple est gardé
             // et pourra être converti plus tard depuis la fiche de la facture.

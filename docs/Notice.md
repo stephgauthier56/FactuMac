@@ -1,7 +1,7 @@
 ---
-title: "FactuMac 1.0 — Notice d'utilisation"
+title: "FactuMac 1.1 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
-date: "Version 1.0, décembre 2026"
+date: "Version 1.1, décembre 2026"
 lang: fr
 ---
 
@@ -182,6 +182,27 @@ Statuts d'une facture : **À payer**, **Partiellement payée**, **Payée**, **En
 
 Si la facture comporte des débours, la part de débours de chaque encaissement est calculée au prorata et exclue des recettes.
 
+# Paiement par carte (Stripe)
+
+Avec un compte Stripe, chaque facture émise peut porter un **lien de paiement par carte** et son **QR code**. Le lien est aussi repris dans l'e-mail d'envoi et dans la relance. Quand le client paie, FactuMac pointe le paiement tout seul (mode **Carte bancaire**, à la date du paiement, montant payé par le client) et désactive le lien.
+
+**Créer la clé dans Stripe.** Commencez en **bac à sable** (mode test) :
+
+1. Dans le tableau de bord Stripe, ouvrez **Développeurs › Clés API**, puis **Créer une clé secrète**.
+2. Choisissez des **autorisations personnalisées** (jamais l'accès complet) et nommez la clé « FactuMac ».
+3. Laissez tout sur **Aucun**, sauf : **Payment Links**, **Produits** et **Prix** en **Écriture**, **Checkout Sessions** en **Lecture**.
+4. Créez la clé, validez le code reçu, puis copiez-la : elle commence par `rk_test_` et ne s'affiche qu'une fois.
+
+**La saisir dans FactuMac.** Rubrique **Mon entreprise**, section **Paiement par carte (Stripe)** : collez la clé puis **Enregistrer et tester**. Elle est rangée dans le trousseau du Mac, pour la base ouverte seulement ; elle ne figure ni dans la base ni dans les sauvegardes. La base de démonstration n'accepte qu'une clé de test. Tant que la clé est de test, un badge **MODE TEST** s'affiche et la facture indique qu'aucun paiement réel ne sera débité : payez avec la carte `4242 4242 4242 4242`, une date future et n'importe quel code.
+
+**À l'émission.** Le formulaire de la facture propose **Proposer le paiement par carte** (coché par défaut). FactuMac crée le lien juste avant d'émettre, pour un seul paiement du net à payer. Sans connexion, la facture est émise quand même, sans lien ; vous pourrez en créer un depuis sa fiche (le PDF déjà émis ne change pas, mais le lien part dans les e-mails). Pas de lien sur un avoir, ni en dessous de 0,50 €.
+
+**Pointage.** FactuMac interroge Stripe à l'ouverture, en revenant dans l'app (au plus toutes les 10 minutes) et par **Vérifier les paiements par carte** dans la fiche de la facture. Le lien est désactivé dès qu'il ne correspond plus au reste dû : facture réglée, avoir, paiement partiel par un autre moyen. **Créer un lien de paiement** en refait un pour le reste dû. Si un client paie alors qu'il ne devait plus ce montant, FactuMac ne l'enregistre pas et vous prévient : remboursez-le depuis Stripe.
+
+**Frais.** Stripe prélève environ 1,5 % + 0,25 € par carte européenne. Le livre de recettes garde le montant payé par le client : en micro-entreprise, la commission n'est pas déductible.
+
+**Passer en réel.** Activez votre compte Stripe (SIRET, RIB), créez la même clé en mode réel (`rk_live_…`), puis dans FactuMac **Retirer la clé** et saisissez la nouvelle.
+
 # Registre des achats
 
 Rubrique **Registre des achats** (⌘0) : vos dépenses, avec leur pièce justificative.
@@ -263,7 +284,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront passer par une plateforme agréée. FactuMac 1.0 produit le format Factur-X, mais n'envoie pas encore les factures à une plateforme.
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront passer par une plateforme agréée. FactuMac produit le format Factur-X, mais n'envoie pas encore les factures à une plateforme.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).
 
