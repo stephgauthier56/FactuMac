@@ -1,7 +1,7 @@
 ---
-title: "FactuMac 0.9.1 — Notice d'utilisation"
+title: "FactuMac 1.0 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
-date: "Version préliminaire, décembre 2026"
+date: "Version 1.0, décembre 2026"
 lang: fr
 ---
 
@@ -13,13 +13,13 @@ Toutes les données restent sur votre Mac. Aucune connexion n'est nécessaire, s
 
 **Se déplacer.** ⌘1 à ⌘9 ouvrent les rubriques, ⌘0 le registre des achats (menu **Aller**). Dans la barre latérale, le nombre à côté de **Devis** indique les devis en attente de réponse, et celui à côté de **Paiements** les factures à encaisser.
 
-La version 0.9.1 est une **pré-version** : gardez une copie de vos factures PDF et choisissez un dossier de sauvegarde (voir *Sauvegarde*).
+Gardez une copie de vos factures PDF et choisissez un dossier de sauvegarde (voir *Sauvegarde*).
 
 # Installation
 
 **Configuration requise :** macOS 15 (Sequoia) ou plus récent, Mac Apple Silicon ou Intel.
 
-1. Ouvrez le fichier `FactuMac-0.9.1.dmg`.
+1. Ouvrez le fichier `FactuMac-1.0.0.dmg`.
 2. Glissez **FactuMac** sur le dossier **Applications**.
 3. Éjectez le disque FactuMac.
 
@@ -263,7 +263,7 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 
 # Limites de cette version
 
-- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront passer par une plateforme agréée. FactuMac 0.9.1 produit le format Factur-X, mais n'envoie pas encore les factures à une plateforme.
+- **Facturation électronique :** à partir du 1er septembre 2027, les factures entre professionnels devront passer par une plateforme agréée. FactuMac 1.0 produit le format Factur-X, mais n'envoie pas encore les factures à une plateforme.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).
 
