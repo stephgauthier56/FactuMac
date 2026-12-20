@@ -20,6 +20,7 @@ private struct FactureEditeur: View {
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
     @Environment(EtatStripe.self) private var stripe: EtatStripe?
+    @Environment(EtatSuperPDP.self) private var superpdp: EtatSuperPDP?
 
     @State private var apercu: Data?
     @State private var erreur: AlerteErreur?
@@ -139,7 +140,7 @@ extension FactureEditeur {
         Task {
             defer { emissionEnCours = false }
             do {
-                try await EmissionFacture.emettre(facture, contexte: contexte, stripe: stripe)
+                try await EmissionFacture.emettre(facture, contexte: contexte, stripe: stripe, superpdp: superpdp)
             } catch {
                 erreur = AlerteErreur(message: error.localizedDescription)
             }
@@ -154,6 +155,7 @@ private struct FactureEmise: View {
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
     @Environment(EtatStripe.self) private var stripe: EtatStripe?
+    @Environment(EtatSuperPDP.self) private var superpdp: EtatSuperPDP?
     @State private var export = false
     @State private var saisie = false
     @State private var aAnnuler: Paiement?
@@ -233,6 +235,10 @@ private struct FactureEmise: View {
                     SectionPaiementCarte(facture: facture, erreur: $erreur)
                 }
 
+                if superpdp?.estConfigure == true || facture.transmission != .nonConcernee {
+                    SectionTransmission(facture: facture)
+                }
+
                 if let devis = facture.devis {
                     Section("Devis") {
                         Button("Ouvrir le devis \(devis.numero ?? "")") { navigation.ouvrir(devis) }
@@ -283,6 +289,65 @@ private struct FactureEmise: View {
             }
         } message: {
             Text("L'encaissement reste au livre de recettes ; une écriture de même montant, en négatif, datée d'aujourd'hui, l'annule.")
+        }
+    }
+}
+
+// MARK: - Facture électronique (Super PDP)
+
+private struct SectionTransmission: View {
+    let facture: Facture
+    @Environment(\.modelContext) private var contexte
+    @Environment(EtatSuperPDP.self) private var superpdp: EtatSuperPDP?
+
+    var body: some View {
+        Section {
+            LabeledContent("État") {
+                Text(facture.transmission.libelle)
+                    .foregroundStyle(couleur)
+            }
+            if !facture.transmissionStatut.isEmpty && facture.transmission != .rejetee {
+                LabeledContent("Dernier statut", value: Transmission.libelle(facture.transmissionStatut))
+            }
+            if !facture.transmissionMessage.isEmpty {
+                Text(facture.transmissionMessage).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+            if let d = facture.transmissionDate {
+                LabeledContent("Déposée le", value: d.formatted(date: .abbreviated, time: .shortened))
+            }
+            if facture.encaissementDeclare > 0 {
+                LabeledContent("Encaissement déclaré", value: Montant.texte(facture.encaissementDeclare))
+            }
+            if let superpdp, superpdp.estConfigure {
+                switch facture.transmission {
+                case .nonConcernee, .rejetee:
+                    if Transmission.concernee(facture) {
+                        Button(facture.transmission == .rejetee ? "Renvoyer à Super PDP" : "Transmettre à Super PDP") {
+                            Transmission.mettreEnFile(facture)
+                            try? contexte.save()
+                            Task { await superpdp.synchroniser(contexte: contexte) }
+                        }
+                    }
+                case .aTransmettre, .deposee:
+                    Button("Actualiser le statut") { Task { await superpdp.synchroniser(contexte: contexte) } }
+                }
+                if superpdp.synchronisationEnCours { ProgressView().controlSize(.small) }
+            }
+        } header: {
+            Text("Facture électronique")
+        } footer: {
+            if !Transmission.concernee(facture) && facture.transmission == .nonConcernee {
+                Text("Seules les factures à des entreprises établies en France passent par la plateforme agréée.")
+            }
+        }
+    }
+
+    private var couleur: Color {
+        switch facture.transmission {
+        case .deposee: facture.transmissionStatut == "fr:210" || facture.transmissionStatut == "fr:207" ? .orange : .green
+        case .rejetee: .red
+        case .aTransmettre: .orange
+        case .nonConcernee: .secondary
         }
     }
 }

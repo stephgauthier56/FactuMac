@@ -234,9 +234,9 @@ enum FacturXML {
         if !a.ville.isEmpty { x.element("ram:CityName", a.ville) }
         x.element("ram:CountryID", a.codePays)
         x.fermer()
-        // Adresse électronique de facturation : SIREN (schéma 0225) pour les entreprises françaises.
-        if siren.count == 9 {
-            x.ouvrir("ram:URIUniversalCommunication"); x.element("ram:URIID", siren, attributs: [("schemeID", "0225")]); x.fermer()
+        // Adresse électronique de facturation (schéma 0225) : celle de l'annuaire, à défaut le SIREN.
+        if let adresse = c.adresseFacturation {
+            x.ouvrir("ram:URIUniversalCommunication"); x.element("ram:URIID", adresse, attributs: [("schemeID", "0225")]); x.fermer()
         } else if !c.email.isEmpty {
             x.ouvrir("ram:URIUniversalCommunication"); x.element("ram:URIID", c.email, attributs: [("schemeID", "EM")]); x.fermer()
         }

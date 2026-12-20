@@ -123,6 +123,11 @@ final class Achat {
 
     var dateSaisie: Date = Date()
 
+    /// Facture électronique reçue par la plateforme agréée (identifiant Super PDP), 0 sinon.
+    var superpdpID: Int = 0
+    /// Ajouté automatiquement : catégorie et destination restent à vérifier.
+    var aVerifier: Bool = false
+
     init(date: Date = Date(), fournisseur: String = "", designation: String = "", montant: Decimal = 0,
          destination: DestinationAchat = .interne, categorie: CategorieAchat = .autre, client: Client? = nil) {
         self.date = date
@@ -171,6 +176,7 @@ final class Achat {
     /// Ce qui manque pour qu'un débours soit valable (facture au nom du client, client, pièce).
     var alertes: [String] {
         var a: [String] = []
+        if aVerifier { a.append("Reçu par Super PDP : catégorie et destination à vérifier") }
         if !aUnJustificatif { a.append("Pas de justificatif") }
         if destination != .interne && client == nil { a.append("Client à préciser") }
         if destination == .debours && !auNomDuClient { a.append("Facture pas au nom du client : ce n'est pas un débours") }

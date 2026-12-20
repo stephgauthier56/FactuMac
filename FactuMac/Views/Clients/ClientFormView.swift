@@ -11,6 +11,7 @@ struct ClientFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var contexte
     @Environment(\.rechercheEntreprises) private var service
+    @Environment(EtatSuperPDP.self) private var superpdp: EtatSuperPDP?
 
     @State private var brouillon: ClientBrouillon
     @State private var recherchePresentee = false
@@ -74,6 +75,18 @@ struct ClientFormView: View {
                         TextField("Raison sociale", text: $brouillon.raisonSociale)
                         TextField("N° TVA intracommunautaire", text: $brouillon.tvaIntracom)
                         TextField("Code NAF", text: $brouillon.codeNAF)
+                        LabeledContent("Adresse de facturation électronique") {
+                            HStack {
+                                TextField("Adresse", text: $brouillon.adresseFacturation, prompt: Text("SIREN par défaut"))
+                                    .labelsHidden()
+                                    .monospaced()
+                                if let superpdp, superpdp.estConfigure {
+                                    Button("Annuaire") { Task { await chercherAdresse(superpdp) } }
+                                        .disabled(!IdentifiantsEntreprise.estSIRETValide(brouillon.siret) || chargement)
+                                        .help("Cherche l'adresse du client dans l'annuaire des plateformes agréées")
+                                }
+                            }
+                        }
                         Button("Rechercher une entreprise par nom…") {
                             recherchePresentee = true
                         }
@@ -137,6 +150,21 @@ struct ClientFormView: View {
             brouillon.remplir(avec: trouvee)
             if !trouvee.estActive {
                 erreur = "Attention : cet établissement est indiqué comme fermé."
+            }
+        } catch {
+            erreur = error.localizedDescription
+        }
+    }
+
+    private func chercherAdresse(_ superpdp: EtatSuperPDP) async {
+        chargement = true
+        erreur = nil
+        defer { chargement = false }
+        do {
+            if let adresse = try await superpdp.chercherAdresse(siret: brouillon.siret) {
+                brouillon.adresseFacturation = adresse
+            } else {
+                erreur = "Ce client n'est pas encore inscrit dans l'annuaire : le SIREN servira d'adresse."
             }
         } catch {
             erreur = error.localizedDescription

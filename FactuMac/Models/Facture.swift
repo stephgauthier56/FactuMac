@@ -71,9 +71,24 @@ final class Facture {
     /// Montant demandé par le lien ; s'il ne correspond plus au reste dû (avoir, paiement partiel), le lien est désactivé.
     var lienPaiementMontant: Decimal = 0
 
+    /// Transmission à la plateforme agréée (Super PDP) : état, identifiant chez la plateforme, dernier statut.
+    var transmissionRaw: String = EtatTransmission.nonConcernee.rawValue
+    var transmissionID: Int = 0
+    /// Dernier statut du cycle de vie reçu (« fr:202 »…), et son libellé ou le motif d'un rejet.
+    var transmissionStatut: String = ""
+    var transmissionMessage: String = ""
+    var transmissionDate: Date?
+    /// Montant déjà déclaré encaissé à la plateforme (statut « Encaissée »).
+    var encaissementDeclare: Decimal = 0
+
     init(type: TypeFacture = .standard, client: Client? = nil) {
         self.typeRaw = type.rawValue
         self.client = client
+    }
+
+    var transmission: EtatTransmission {
+        get { EtatTransmission(rawValue: transmissionRaw) ?? .nonConcernee }
+        set { transmissionRaw = newValue.rawValue }
     }
 
     var type: TypeFacture {

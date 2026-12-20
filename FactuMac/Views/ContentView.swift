@@ -130,9 +130,12 @@ struct CommandesNavigation: Commands {
 struct ContentView: View {
     @State private var navigation = Navigation()
     @State private var stripe = EtatStripe()
+    @State private var superpdp = EtatSuperPDP()
     @Environment(GestionBases.self) private var bases
     @Environment(\.coffreStripe) private var coffreStripe
+    @Environment(\.coffreSuperPDP) private var coffreSuperPDP
     @Environment(\.serviceStripe) private var serviceStripe
+    @Environment(\.serviceSuperPDP) private var serviceSuperPDP
     @Environment(\.modelContext) private var contexte
     @Query(filter: #Predicate<Facture> { $0.estEmise }) private var facturesEmises: [Facture]
     @Query(filter: #Predicate<Devis> { $0.statutRaw == "envoye" }) private var devisEnvoyes: [Devis]
@@ -220,14 +223,21 @@ struct ContentView: View {
         }
         .environment(navigation)
         .environment(stripe)
+        .environment(superpdp)
         .focusedSceneValue(\.navigation, navigation)
         .task {
             // Paiements par carte reçus depuis la dernière ouverture.
             stripe.charger(base: bases.courante, coffre: coffreStripe, service: serviceStripe)
+            superpdp.charger(base: bases.courante, coffre: coffreSuperPDP, service: serviceSuperPDP)
             await stripe.synchroniser(contexte: contexte)
+            // Factures à transmettre, statuts, encaissements et factures fournisseurs reçues.
+            await superpdp.synchroniser(contexte: contexte)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await stripe.synchroniser(contexte: contexte, forcer: false) }
+            Task {
+                await stripe.synchroniser(contexte: contexte, forcer: false)
+                await superpdp.synchroniser(contexte: contexte, forcer: false)
+            }
         }
         .alert("Paiements par carte", isPresented: Binding(
             get: { !stripe.avertissements.isEmpty }, set: { if !$0 { stripe.avertissements = [] } }
@@ -235,6 +245,14 @@ struct ContentView: View {
             Button("OK") {}
         } message: {
             Text(stripe.avertissements.joined(separator: "\n\n"))
+        }
+        .alert("Facture électronique", isPresented: Binding(
+            get: { stripe.avertissements.isEmpty && !superpdp.avertissements.isEmpty },
+            set: { if !$0 { superpdp.avertissements = [] } }
+        )) {
+            Button("OK") {}
+        } message: {
+            Text(superpdp.avertissements.joined(separator: "\n\n"))
         }
     }
 

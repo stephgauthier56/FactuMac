@@ -63,18 +63,21 @@ final class EtatStripe {
     }
 }
 
-/// Émission d'une facture depuis l'interface : avec lien de paiement par carte quand Stripe est réglé.
+/// Émission d'une facture depuis l'interface : avec lien de paiement par carte quand Stripe est réglé,
+/// puis envoi à la plateforme agréée quand Super PDP est réglé.
 /// Un avertissement (lien non créé) s'affiche dans la fenêtre, la facture étant émise malgré tout.
 @MainActor
 enum EmissionFacture {
-    static func emettre(_ facture: Facture, entreprise: Entreprise? = nil, contexte: ModelContext, stripe: EtatStripe?) async throws {
+    static func emettre(_ facture: Facture, entreprise: Entreprise? = nil, contexte: ModelContext, stripe: EtatStripe?,
+                        superpdp: EtatSuperPDP? = nil) async throws {
         let e = entreprise ?? .courante(contexte)
-        guard let stripe else {
-            try Emission.emettre(facture, entreprise: e, contexte: contexte)
-            return
-        }
-        if let avertissement = try await stripe.emettre(facture, entreprise: e, contexte: contexte) {
+        // L'adresse de l'annuaire doit être connue avant d'être figée dans le Factur-X.
+        if let superpdp, superpdp.estConfigure { await superpdp.completerAdresse(facture.client) }
+        if let stripe, let avertissement = try await stripe.emettre(facture, entreprise: e, contexte: contexte) {
             stripe.avertissements.append(avertissement)
+        } else if stripe == nil {
+            try Emission.emettre(facture, entreprise: e, contexte: contexte)
         }
+        superpdp?.apresEmission(facture, contexte: contexte)
     }
 }
