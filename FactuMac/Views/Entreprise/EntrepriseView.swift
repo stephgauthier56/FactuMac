@@ -81,6 +81,8 @@ private struct EntrepriseFormulaire: View {
                 Text("Affichés sur les factures pour le paiement par virement.")
             }
 
+            SectionStripe()
+
             Section {
                 TextField("Mention TVA", text: $entreprise.mentionTVA)
                 Stepper(value: $entreprise.delaiPaiementJours, in: 0...60, step: 5) {
@@ -207,7 +209,72 @@ private struct EntrepriseFormulaire: View {
     }
 }
 
+/// Réglage du paiement par carte : clé Stripe restreinte, rangée dans le trousseau pour cette base.
+private struct SectionStripe: View {
+    @Environment(EtatStripe.self) private var stripe: EtatStripe?
+    @Environment(GestionBases.self) private var bases
+    @State private var saisie = ""
+    @State private var enCours = false
+    @State private var message: String?
+    @State private var erreur: String?
+
+    var body: some View {
+        Section {
+            if let stripe {
+                if let c = stripe.configuration {
+                    LabeledContent("Clé enregistrée") {
+                        HStack(spacing: 6) {
+                            if c.estTest {
+                                Text("MODE TEST").font(.caption2.bold()).foregroundStyle(.white)
+                                    .padding(.horizontal, 4).background(.orange, in: RoundedRectangle(cornerRadius: 3))
+                            }
+                            Text(c.apercu).monospaced()
+                        }
+                    }
+                    HStack {
+                        Button("Tester la connexion") { tester(c.cle) }
+                        Button("Retirer la clé", role: .destructive) {
+                            stripe.retirer()
+                            message = nil
+                        }
+                    }
+                } else {
+                    SecureField("Clé restreinte Stripe", text: $saisie, prompt: Text(bases.courante.estDemo ? "rk_test_…" : "rk_test_… ou rk_live_…"))
+                    Button("Enregistrer et tester") { tester(saisie) }
+                        .disabled(saisie.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                if enCours { ProgressView().controlSize(.small) }
+                if let message { Label(message, systemImage: "checkmark.circle").foregroundStyle(.green) }
+                if let erreur { Label(erreur, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+            }
+        } header: {
+            Text("Paiement par carte (Stripe)")
+        } footer: {
+            Text("Avec une clé, chaque facture émise porte un lien de paiement par carte et son QR code, repris dans l'e-mail ; les paiements reçus sont pointés automatiquement. Créez dans Stripe une clé restreinte : Payment Links, Produits et Prix en écriture, Checkout Sessions en lecture. Elle est rangée dans le trousseau du Mac, pour cette base seulement. Frais Stripe : 1,5 % + 0,25 € par paiement par carte européenne.")
+        }
+        .disabled(enCours)
+    }
+
+    private func tester(_ cle: String) {
+        guard let stripe else { return }
+        enCours = true
+        message = nil
+        erreur = nil
+        Task {
+            defer { enCours = false }
+            do {
+                try await stripe.enregistrer(cle)
+                saisie = ""
+                message = "Stripe a accepté la clé."
+            } catch {
+                erreur = error.localizedDescription
+            }
+        }
+    }
+}
+
 #Preview {
     EntrepriseView()
+        .environment(try! GestionBases(dossier: .temporaryDirectory.appending(path: "apercu")))
         .modelContainer(for: SchemaFactuMac.modeles, inMemory: true)
 }

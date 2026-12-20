@@ -30,6 +30,13 @@ enum Numerotation {
         return formater(serie: nom, rang: compteur.dernier)
     }
 
+    /// Numéro que recevrait le prochain document de la série, sans le réserver.
+    static func prochain(_ prefixe: String, date: Date, contexte: ModelContext) throws -> String {
+        let nom = serie(prefixe, date: date)
+        let requete = FetchDescriptor<Compteur>(predicate: #Predicate { $0.serie == nom })
+        return formater(serie: nom, rang: (try contexte.fetch(requete).first?.dernier ?? 0) + 1)
+    }
+
     /// Décompose « F-2026-0007 » en (« F-2026 », 7).
     static func decomposer(_ numero: String) -> (serie: String, rang: Int)? {
         guard let tiret = numero.lastIndex(of: "-"), let rang = Int(numero[numero.index(after: tiret)...]) else { return nil }

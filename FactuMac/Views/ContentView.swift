@@ -129,7 +129,10 @@ struct CommandesNavigation: Commands {
 
 struct ContentView: View {
     @State private var navigation = Navigation()
+    @State private var stripe = EtatStripe()
     @Environment(GestionBases.self) private var bases
+    @Environment(\.coffreStripe) private var coffreStripe
+    @Environment(\.serviceStripe) private var serviceStripe
     @Environment(\.modelContext) private var contexte
     @Query(filter: #Predicate<Facture> { $0.estEmise }) private var facturesEmises: [Facture]
     @Query(filter: #Predicate<Devis> { $0.statutRaw == "envoye" }) private var devisEnvoyes: [Devis]
@@ -216,7 +219,23 @@ struct ContentView: View {
             navigation.demande = nil
         }
         .environment(navigation)
+        .environment(stripe)
         .focusedSceneValue(\.navigation, navigation)
+        .task {
+            // Paiements par carte reçus depuis la dernière ouverture.
+            stripe.charger(base: bases.courante, coffre: coffreStripe, service: serviceStripe)
+            await stripe.synchroniser(contexte: contexte)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await stripe.synchroniser(contexte: contexte, forcer: false) }
+        }
+        .alert("Paiements par carte", isPresented: Binding(
+            get: { !stripe.avertissements.isEmpty }, set: { if !$0 { stripe.avertissements = [] } }
+        )) {
+            Button("OK") {}
+        } message: {
+            Text(stripe.avertissements.joined(separator: "\n\n"))
+        }
     }
 
     @ViewBuilder private var detail: some View {

@@ -59,6 +59,18 @@ final class Facture {
     var acomptesFiges: Data?
     @Attribute(.externalStorage) var pdf: Data?
 
+    /// Paiement par carte en ligne (lien Stripe) proposé à l'émission, si une clé Stripe est enregistrée.
+    var proposerPaiementCarte: Bool = true
+    /// Lien de paiement Stripe : adresse donnée au client, identifiant (plink_…) et état.
+    var lienPaiementURL: String = ""
+    var lienPaiementID: String = ""
+    /// Le lien accepte encore un paiement ; il est désactivé une fois la facture réglée ou annulée.
+    var lienPaiementActif: Bool = false
+    /// Lien créé avec une clé de test : aucun argent réel.
+    var lienPaiementTest: Bool = false
+    /// Montant demandé par le lien ; s'il ne correspond plus au reste dû (avoir, paiement partiel), le lien est désactivé.
+    var lienPaiementMontant: Decimal = 0
+
     init(type: TypeFacture = .standard, client: Client? = nil) {
         self.typeRaw = type.rawValue
         self.client = client

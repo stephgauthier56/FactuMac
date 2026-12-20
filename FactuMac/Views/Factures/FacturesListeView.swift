@@ -9,6 +9,7 @@ struct FacturesListeView: View {
 
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
+    @Environment(EtatStripe.self) private var stripe: EtatStripe?
     @Query(sort: \Facture.dateCreation, order: .reverse) private var toutes: [Facture]
 
     @State private var selection: Set<Facture.ID> = []
@@ -177,8 +178,10 @@ struct FacturesListeView: View {
             ), titleVisibility: .visible) {
                 Button("Émettre") {
                     if let f = aEmettre {
-                        do { try Emission.emettre(f, entreprise: .courante(contexte), contexte: contexte) }
-                        catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                        Task {
+                            do { try await EmissionFacture.emettre(f, contexte: contexte, stripe: stripe) }
+                            catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                        }
                     }
                     aEmettre = nil
                 }

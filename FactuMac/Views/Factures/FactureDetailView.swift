@@ -19,10 +19,12 @@ private struct FactureEditeur: View {
     @Bindable var facture: Facture
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
+    @Environment(EtatStripe.self) private var stripe: EtatStripe?
 
     @State private var apercu: Data?
     @State private var erreur: AlerteErreur?
     @State private var confirmation = false
+    @State private var emissionEnCours = false
 
     private var periode: Binding<Bool> {
         Binding(get: { facture.finPrestation != nil },
@@ -67,6 +69,16 @@ private struct FactureEditeur: View {
                     .foregroundStyle(.secondary)
             }
 
+            if facture.type != .avoir, let stripe, let configuration = stripe.configuration {
+                Section {
+                    Toggle("Proposer le paiement par carte", isOn: $facture.proposerPaiementCarte)
+                } footer: {
+                    Text(configuration.estTest
+                         ? "Un lien Stripe de test et son QR code seront imprimés sur la facture : aucun paiement réel."
+                         : "Un lien Stripe et son QR code seront imprimés sur la facture. Le paiement sera pointé automatiquement.")
+                }
+            }
+
             Section("Références (facultatif)") {
                 TextField("N° de bon de commande du client", text: $facture.numeroBonCommande)
                 TextField("Lieu d'exécution, s'il diffère de l'adresse du client", text: $facture.adresseExecution)
@@ -101,16 +113,11 @@ private struct FactureEditeur: View {
                 } label: {
                     Label("Émettre", systemImage: "checkmark.seal")
                 }
+                .disabled(emissionEnCours)
             }
         }
         .confirmationDialog("Émettre \(facture.type == .avoir ? "cet avoir" : "cette facture") ?", isPresented: $confirmation, titleVisibility: .visible) {
-            Button("Émettre") {
-                do {
-                    try Emission.emettre(facture, entreprise: .courante(contexte), contexte: contexte)
-                } catch {
-                    erreur = AlerteErreur(message: error.localizedDescription)
-                }
-            }
+            Button("Émettre") { emettre() }
         } message: {
             Text("Un numéro définitif lui sera attribué. Elle ne pourra plus être modifiée ni supprimée : une erreur se corrigera par un avoir.")
         }
@@ -125,12 +132,28 @@ private struct FactureEditeur: View {
     }
 }
 
+extension FactureEditeur {
+    private func emettre() {
+        guard !emissionEnCours else { return }
+        emissionEnCours = true
+        Task {
+            defer { emissionEnCours = false }
+            do {
+                try await EmissionFacture.emettre(facture, contexte: contexte, stripe: stripe)
+            } catch {
+                erreur = AlerteErreur(message: error.localizedDescription)
+            }
+        }
+    }
+}
+
 // MARK: - Facture émise (lecture seule)
 
 private struct FactureEmise: View {
     let facture: Facture
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
+    @Environment(EtatStripe.self) private var stripe: EtatStripe?
     @State private var export = false
     @State private var saisie = false
     @State private var aAnnuler: Paiement?
@@ -206,6 +229,10 @@ private struct FactureEmise: View {
                 }
                 .monospacedDigit()
 
+                if facture.type != .avoir && (stripe?.estConfigure == true || !facture.lienPaiementURL.isEmpty) {
+                    SectionPaiementCarte(facture: facture, erreur: $erreur)
+                }
+
                 if let devis = facture.devis {
                     Section("Devis") {
                         Button("Ouvrir le devis \(devis.numero ?? "")") { navigation.ouvrir(devis) }
@@ -256,6 +283,92 @@ private struct FactureEmise: View {
             }
         } message: {
             Text("L'encaissement reste au livre de recettes ; une écriture de même montant, en négatif, datée d'aujourd'hui, l'annule.")
+        }
+    }
+}
+
+// MARK: - Paiement par carte (lien Stripe)
+
+private struct SectionPaiementCarte: View {
+    let facture: Facture
+    @Binding var erreur: AlerteErreur?
+    @Environment(\.modelContext) private var contexte
+    @Environment(EtatStripe.self) private var stripe: EtatStripe?
+    @State private var enCours = false
+
+    var body: some View {
+        Section {
+            if !facture.lienPaiementURL.isEmpty {
+                LabeledContent("Lien") {
+                    HStack(spacing: 6) {
+                        if facture.lienPaiementTest {
+                            Text("TEST").font(.caption2.bold()).foregroundStyle(.white)
+                                .padding(.horizontal, 4).background(.orange, in: RoundedRectangle(cornerRadius: 3))
+                        }
+                        Text(facture.lienPaiementActif ? "Actif" : "Désactivé")
+                            .foregroundStyle(facture.lienPaiementActif ? .green : .secondary)
+                    }
+                }
+                if facture.lienPaiementActif {
+                    LabeledContent("Montant demandé", value: Montant.texte(facture.lienPaiementMontant))
+                    HStack {
+                        Button("Copier le lien") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(facture.lienPaiementURL, forType: .string)
+                        }
+                        if let url = URL(string: facture.lienPaiementURL) {
+                            Link("Ouvrir", destination: url)
+                        }
+                    }
+                }
+            }
+            if let stripe, stripe.estConfigure {
+                if facture.lienPaiementActif {
+                    Button("Vérifier les paiements par carte") { agir { await verifier(stripe) } }
+                    Button("Désactiver le lien", role: .destructive) {
+                        agir {
+                            guard let c = stripe.configuration else { return }
+                            try await PaiementEnLigne.desactiver(facture, contexte: contexte, configuration: c, service: stripe.service)
+                        }
+                    }
+                } else if facture.estAEncaisser && facture.resteDu >= PaiementEnLigne.montantMinimum {
+                    Button("Créer un lien de paiement (\(Montant.texte(facture.resteDu)))") {
+                        agir {
+                            guard let c = stripe.configuration else { return }
+                            try await PaiementEnLigne.creerLien(facture, contexte: contexte, configuration: c, service: stripe.service)
+                        }
+                    }
+                }
+            }
+            if enCours { ProgressView().controlSize(.small) }
+        } header: {
+            Text("Paiement par carte")
+        } footer: {
+            if facture.lienPaiementActif {
+                Text("Le lien figure dans l'e-mail d'envoi et de relance. Les paiements reçus sont pointés automatiquement à l'ouverture de FactuMac.")
+            } else if !facture.lienPaiementURL.isEmpty {
+                Text("Le lien est désactivé : la facture est réglée, ou son montant a changé (avoir, autre paiement).")
+            } else {
+                Text("Un lien créé maintenant n'apparaît pas sur le PDF déjà émis, mais il est ajouté aux e-mails.")
+            }
+        }
+        .disabled(enCours)
+        .onChange(of: facture.paiements.count) {
+            // Paiement saisi à la main : le lien ne demande peut-être plus le bon montant.
+            guard let stripe, facture.lienPaiementActif else { return }
+            Task { await verifier(stripe) }
+        }
+    }
+
+    private func verifier(_ stripe: EtatStripe) async {
+        await stripe.synchroniser([facture], contexte: contexte)
+    }
+
+    private func agir(_ action: @escaping () async throws -> Void) {
+        enCours = true
+        Task {
+            defer { enCours = false }
+            do { try await action() } catch { erreur = AlerteErreur(message: error.localizedDescription) }
         }
     }
 }

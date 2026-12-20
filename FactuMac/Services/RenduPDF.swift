@@ -22,6 +22,7 @@ enum RenduPDF {
             + 24 + CGFloat(contenu.totaux.count) * 16
             + 14 + mentions
             + (contenu.iban.isEmpty ? 0 : 36)
+            + (contenu.lienPaiement.isEmpty ? 0 : 76)
             + (contenu.notes.isEmpty ? 0 : 40)
             + (contenu.zoneAcceptation ? 94 : 0)
 
@@ -302,6 +303,27 @@ struct PageDocumentView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Coordonnées bancaires").font(.system(size: 8, weight: .semibold)).foregroundStyle(couleurTitre)
                     Text("IBAN \(contenu.iban)\(contenu.bic.isEmpty ? "" : "  ·  BIC \(contenu.bic)")").monospaced()
+                }
+                .font(.system(size: 8))
+            }
+
+            if !contenu.lienPaiement.isEmpty {
+                HStack(alignment: .center, spacing: 10) {
+                    if let qr = CodeQR.image(contenu.lienPaiement) {
+                        Image(nsImage: qr)
+                            .resizable()
+                            .interpolation(.none)
+                            .frame(width: 62, height: 62)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Payer par carte bancaire")
+                            .font(.system(size: 8, weight: .semibold)).foregroundStyle(couleurTitre)
+                        Text("Scannez le code ou ouvrez le lien ci-dessous : paiement sécurisé par Stripe.")
+                        Text(contenu.lienPaiement).monospaced()
+                        if contenu.lienPaiementTest {
+                            Text("Lien de test : aucun paiement réel ne sera débité.").foregroundStyle(Color.red)
+                        }
+                    }
                 }
                 .font(.system(size: 8))
             }

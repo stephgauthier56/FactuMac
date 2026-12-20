@@ -9,8 +9,10 @@ struct AssistantView: View {
 
     @Environment(\.modelContext) private var contexte
     @Environment(Navigation.self) private var navigation
+    @Environment(EtatStripe.self) private var stripe: EtatStripe?
 
     @State private var etape = 1
+    @State private var validationEnCours = false
     @State private var apercu: Data?
     @State private var erreur: AlerteErreur?
     @State private var export = false
@@ -108,6 +110,7 @@ struct AssistantView: View {
             if let raison = blocage {
                 Text(raison).font(.callout).foregroundStyle(.secondary)
             }
+            if validationEnCours { ProgressView().controlSize(.small) }
             Button(action: suivant) {
                 Text(etape == 4 ? (document.estDevis ? "Valider le devis" : "Valider la facture") : "Suivant")
                     .font(.title3.weight(.semibold))
@@ -117,7 +120,7 @@ struct AssistantView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
-            .disabled(blocage != nil)
+            .disabled(blocage != nil || validationEnCours)
         }
         .padding(.horizontal, 40)
         .padding(.vertical, 18)
@@ -189,11 +192,16 @@ struct AssistantView: View {
             }
             withAnimation { etape = 3 }
         case 4:
-            do {
-                try document.valider(entreprise, contexte: contexte)
-                withAnimation { etape = 5 }
-            } catch {
-                erreur = AlerteErreur(message: error.localizedDescription)
+            guard !validationEnCours else { return }
+            validationEnCours = true
+            Task {
+                defer { validationEnCours = false }
+                do {
+                    try await document.valider(entreprise, contexte: contexte, stripe: stripe)
+                    withAnimation { etape = 5 }
+                } catch {
+                    erreur = AlerteErreur(message: error.localizedDescription)
+                }
             }
         default:
             withAnimation { etape += 1 }

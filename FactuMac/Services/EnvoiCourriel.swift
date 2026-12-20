@@ -38,6 +38,7 @@ enum EnvoiCourriel {
         } else {
             phrase += "."
         }
+        phrase += phraseCarte(facture)
         try envoyer(pdf: facture.pdf,
                     nomFichier: ContenuDocument(facture: facture, entreprise: entreprise).nomFichier,
                     destinataire: facture.client?.email ?? "",
@@ -54,12 +55,19 @@ enum EnvoiCourriel {
         phrase += facture.montantEncaisse > 0
             ? "n'a été réglée qu'en partie : il reste \(Montant.texte(facture.resteDu)) à payer."
             : "d'un montant de \(Montant.texte(facture.resteDu)), n'a pas encore été réglée."
+        phrase += phraseCarte(facture)
         phrase += "\n\nVous la trouverez de nouveau ci-jointe. Si le paiement est en cours, merci de ne pas tenir compte de ce message."
         try envoyer(pdf: facture.pdf,
                     nomFichier: ContenuDocument(facture: facture, entreprise: entreprise).nomFichier,
                     destinataire: facture.client?.email ?? "",
                     sujet: "Rappel : facture \(numero) en attente de paiement",
                     corps: corps(contact: facture.client?.nomContact ?? "", phrase: phrase, entreprise: entreprise))
+    }
+
+    /// Lien de paiement par carte, s'il est encore actif.
+    static func phraseCarte(_ facture: Facture) -> String {
+        guard facture.type != .avoir, facture.lienPaiementActif, !facture.lienPaiementURL.isEmpty else { return "" }
+        return "\n\nVous pouvez régler par carte bancaire en ligne, en toute sécurité : \(facture.lienPaiementURL)"
     }
 
     private static func corps(contact: String, phrase: String, entreprise: Entreprise) -> String {
