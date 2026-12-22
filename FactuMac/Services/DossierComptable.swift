@@ -39,7 +39,8 @@ struct DossierComptable {
         func nombre(_ d: Decimal) -> String {
             Montant.arrondi(d).formatted(.number.precision(.fractionLength(2)).grouping(.never).locale(Locale(identifier: "fr_FR")))
         }
-        var lignes = ["Numéro;Date d'émission;Type;Client;Prestations (CA);Débours;Total;Acomptes déduits;Net à payer;Encaissé;Reste dû;Facture d'origine"]
+        let titreCA = factures.contains { $0.nature(defaut: .liberal) != .services } ? "Ventes et prestations (CA)" : "Prestations (CA)"
+        var lignes = ["Numéro;Date d'émission;Type;Client;\(titreCA);Débours;Total;Acomptes déduits;Net à payer;Encaissé;Reste dû;Facture d'origine"]
         var totalPrestations: Decimal = 0
         var totalDebours: Decimal = 0
         for f in factures {
@@ -65,9 +66,11 @@ struct DossierComptable {
     func recapitulatif(entreprise: Entreprise, le jour: Date = Date()) -> String {
         let nbAvoirs = factures.filter { $0.type == .avoir }.count
         let anomalies = anomaliesNumerotation
-        let caseImpot = entreprise.versementLiberatoire
-            ? "case 5TE (micro-BNC avec versement libératoire)"
-            : "case 5HQ (micro-BNC)"
+        let v = livre.ventilation
+        // Sans recette, la case de l'activité principale est rappelée avec un montant nul.
+        let aReporter = (v.categories.isEmpty ? [entreprise.activite] : v.categories)
+            .map { "  Montant à reporter : \(Montant.texte(v[$0])), \($0.caseImpot(versementLiberatoire: entreprise.versementLiberatoire))." }
+            .joined(separator: "\n")
         var texte = """
         DOSSIER COMPTABLE \(annee)
         \(entreprise.denominationLegale) · SIRET \(IdentifiantsEntreprise.formaterSIRET(entreprise.siret))
@@ -79,7 +82,7 @@ struct DossierComptable {
           Nombre d'encaissements : \(livre.ecritures.count)
 
         DÉCLARATION DE REVENUS (2042-C-PRO)
-          Montant à reporter : \(Montant.texte(livre.total)), \(caseImpot).
+        \(aReporter)
           Les débours ne se déclarent pas. Vérifiez le numéro de case dans la notice de l'année.
 
         FACTURATION

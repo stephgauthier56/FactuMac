@@ -41,9 +41,9 @@ enum FacturXML {
             ("xmlns:udt", "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"),
         ])
 
-        // Contexte : cadre de facturation S1 (prestations de services) et profil EN 16931.
+        // Contexte : cadre de facturation (S1 services, B1 biens, M1 mixte) et profil EN 16931.
         x.ouvrir("rsm:ExchangedDocumentContext")
-        x.ouvrir("ram:BusinessProcessSpecifiedDocumentContextParameter"); x.element("ram:ID", "S1"); x.fermer()
+        x.ouvrir("ram:BusinessProcessSpecifiedDocumentContextParameter"); x.element("ram:ID", f.nature(defaut: f.categorieParDefaut(e)).cadreFacturation); x.fermer()
         x.ouvrir("ram:GuidelineSpecifiedDocumentContextParameter"); x.element("ram:ID", profil); x.fermer()
         x.fermer()
 
@@ -256,7 +256,7 @@ enum FacturXML {
     static func notes(facture f: Facture, entreprise e: Entreprise, mentionTVA: String, acheteur: Coordonnees) -> [(String, String)] {
         var n: [(String, String)] = []
         if !f.objet.isEmpty { n.append(("Objet : \(f.objet)", "AAI")) }
-        n.append(("Nature des opérations : prestations de services.", "AAI"))
+        n.append((f.nature(defaut: f.categorieParDefaut(e)).mention, "AAI"))
         n.append((mentionTVA, "TXD"))
         let penalites = e.mentionPenalites.trimmingCharacters(in: .whitespaces)
         n.append((penalites.isEmpty ? "Pénalités de retard : trois fois le taux d'intérêt légal en vigueur." : penalites, "PMD"))

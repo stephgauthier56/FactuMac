@@ -8,6 +8,7 @@ struct EcritureRecette: Identifiable, Hashable {
     let client: String
     let nature: String
     let recette: Decimal
+    let ventilation: VentilationCA
     let debours: Decimal
     let mode: String
     let reference: String
@@ -18,6 +19,7 @@ struct EcritureRecette: Identifiable, Hashable {
         client = p.facture?.nomClient ?? ""
         nature = p.nature
         recette = p.recette
+        ventilation = p.ventilation
         debours = p.partDebours
         mode = p.mode.libelle
         let numero = p.facture?.numero ?? ""
@@ -40,6 +42,11 @@ struct LivreRecettes {
 
     var total: Decimal { ecritures.reduce(0) { $0 + $1.recette } }
     var totalDebours: Decimal { ecritures.reduce(0) { $0 + $1.debours } }
+
+    /// Recettes de l'année par catégorie d'activité.
+    var ventilation: VentilationCA { ecritures.reduce(VentilationCA()) { $0 + $1.ventilation } }
+    /// Vrai si une écriture au moins relève du BIC : le livre distingue alors ventes et prestations.
+    var distingueActivites: Bool { ecritures.contains { $0.ventilation.comporteBIC } }
 
     struct Soustotal: Identifiable, Hashable {
         let libelle: String
@@ -67,12 +74,17 @@ struct LivreRecettes {
         func nombre(_ d: Decimal) -> String {
             Montant.arrondi(d).formatted(.number.precision(.fractionLength(2)).grouping(.never).locale(Locale(identifier: "fr_FR")))
         }
-        var lignes = ["Date d'encaissement;Client;Nature;Recette;Débours (hors recettes);Mode de règlement;Référence"]
+        let detail = distingueActivites
+        func parts(_ v: VentilationCA) -> String {
+            detail ? ";" + CategorieActivite.allCases.map { nombre(v[$0]) }.joined(separator: ";") : ""
+        }
+        var lignes = ["Date d'encaissement;Client;Nature;Recette;Débours (hors recettes);Mode de règlement;Référence"
+                      + (detail ? ";" + CategorieActivite.allCases.map { "Dont \($0.libelleCourt)" }.joined(separator: ";") : "")]
         for e in ecritures {
             lignes.append([ContenuDocument.date(e.date), champ(e.client), e.nature, nombre(e.recette), nombre(e.debours),
-                           e.mode, champ(e.reference)].joined(separator: ";"))
+                           e.mode, champ(e.reference)].joined(separator: ";") + parts(e.ventilation))
         }
-        lignes.append(";;Total \(annee);\(nombre(total));\(nombre(totalDebours));;")
+        lignes.append(";;Total \(annee);\(nombre(total));\(nombre(totalDebours));;" + parts(ventilation))
         return lignes.joined(separator: "\r\n") + "\r\n"
     }
 
@@ -155,6 +167,11 @@ private struct PageLivreView: View {
                 tableau("Par trimestre", livre.totauxTrimestriels())
             }
             Text("Total des recettes \(String(livre.annee)) : \(Montant.texte(livre.total))").font(.system(size: 11, weight: .bold))
+            if livre.distingueActivites {
+                ForEach(livre.ventilation.categories) { c in
+                    Text("dont \(c.libelle) : \(Montant.texte(livre.ventilation[c]))").font(.system(size: 9))
+                }
+            }
             Text("Débours encaissés (hors recettes) : \(Montant.texte(livre.totalDebours))").font(.system(size: 9))
         }
     }

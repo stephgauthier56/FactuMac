@@ -4,6 +4,7 @@ import SwiftData
 struct CatalogueView: View {
     @Environment(\.modelContext) private var contexte
     @Query(sort: \Article.reference) private var articles: [Article]
+    @Query private var entreprises: [Entreprise]
 
     @State private var selection: Set<Article.ID> = []
     @State private var recherche = ""
@@ -28,8 +29,15 @@ struct CatalogueView: View {
                     if !a.notes.isEmpty { Text(a.notes).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
             }
-            TableColumn("Type") { a in Text(a.type.libelle) }
-                .width(ideal: 120)
+            TableColumn("Type") { a in
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(a.type.libelle(pour: a.categorie ?? activite))
+                    if a.type.entreDansLeCA, entreprises.first?.activiteMixte == true {
+                        Text((a.categorie ?? activite).libelleCourt).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .width(ideal: 120)
             TableColumn("Unité") { a in Text(a.unite) }
                 .width(ideal: 70)
             TableColumn("Prix HT") { a in Text(Montant.texte(a.prixUnitaire)).monospacedDigit() }
@@ -93,6 +101,8 @@ struct CatalogueView: View {
         }
     }
 
+    private var activite: CategorieActivite { entreprises.first?.activite ?? .liberal }
+
     private func unique(_ ids: Set<Article.ID>) -> Article? {
         guard ids.count == 1, let id = ids.first else { return nil }
         return articles.first { $0.id == id }
@@ -117,10 +127,12 @@ struct ArticleFormView: View {
     @Environment(\.modelContext) private var contexte
     @Environment(\.dismiss) private var fermer
     @Query private var articles: [Article]
+    @Query private var entreprises: [Entreprise]
 
     @State private var reference = ""
     @State private var designation = ""
     @State private var type: TypeLigne = .prestation
+    @State private var categorieRaw = ""
     @State private var unite = ""
     @State private var prix: Decimal = 0
     @State private var notes = ""
@@ -142,10 +154,13 @@ struct ArticleFormView: View {
                     TextField("Désignation", text: $designation, axis: .vertical)
                         .lineLimit(1...3)
                     Picker("Type", selection: $type) {
-                        ForEach(TypeLigne.allCases) { Text($0.libelle).tag($0) }
+                        ForEach(TypeLigne.allCases) { Text($0.libelle(pour: CategorieActivite(rawValue: categorieRaw) ?? entreprises.first?.activite ?? .liberal)).tag($0) }
                     }
                     .onChange(of: type) { _, nouveau in
                         if article == nil && !referenceModifiee { reference = Catalogue.referenceSuivante(nouveau, parmi: articles) }
+                    }
+                    if type.entreDansLeCA, let e = entreprises.first, ChoixActivite.estUtile(CategorieActivite(rawValue: categorieRaw), entreprise: e) {
+                        ChoixActivite(categorieRaw: $categorieRaw, entreprise: e)
                     }
                     TextField("Unité", text: $unite, prompt: Text("Ex. heure, jour, forfait, mois"))
                     TextField(type == .debours ? "Montant habituel" : "Prix unitaire HT", value: $prix, format: Montant.style)
@@ -177,12 +192,14 @@ struct ArticleFormView: View {
         if let a = article ?? modele {
             designation = a.designation
             type = a.type
+            categorieRaw = a.categorieRaw
             unite = a.unite
             prix = a.prixUnitaire
             notes = a.notes
         } else if let l = ligne {
             designation = l.designation
             type = l.type
+            categorieRaw = l.categorieRaw
             unite = l.unite
             prix = l.prixUnitaire
         }
@@ -202,6 +219,7 @@ struct ArticleFormView: View {
         a.reference = Catalogue.normaliser(reference)
         a.designation = designation.trimmingCharacters(in: .whitespacesAndNewlines)
         a.type = type
+        a.categorieRaw = categorieRaw
         a.unite = unite.trimmingCharacters(in: .whitespaces)
         a.prixUnitaire = prix
         a.notes = notes

@@ -10,6 +10,12 @@ final class Entreprise {
     var nomCommercial: String = ""
     var siret: String = ""
     var codeAPE: String = ""
+    /// Activité principale (valeur brute de `CategorieActivite`).
+    var activiteRaw: String = CategorieActivite.liberal.rawValue
+    /// Exerce aussi une activité d'une autre catégorie : elle se choisit alors ligne par ligne.
+    var activiteMixte: Bool = false
+    /// Artisan (et non commerçant) : change la contribution formation et la taxe de chambre du BIC.
+    var estArtisan: Bool = false
     /// Mon adresse de facturation électronique (annuaire), sans « 0225: ». Vide : le SIREN.
     var adresseFacturation: String = ""
 
@@ -67,8 +73,13 @@ final class Entreprise {
         set { periodiciteURSSAFBrute = newValue.rawValue }
     }
 
-    /// Régime fiscal : micro-entreprise en BNC (bénéfices non commerciaux).
-    static let regimeFiscal = "Micro-entreprise, BNC (prestations de services)"
+    var activite: CategorieActivite {
+        get { CategorieActivite(rawValue: activiteRaw) ?? .liberal }
+        set { activiteRaw = newValue.rawValue }
+    }
+
+    /// Vrai si une partie de l'activité peut relever du BIC.
+    var peutEtreBIC: Bool { activite != .liberal || activiteMixte }
 
     var siren: String { String(IdentifiantsEntreprise.chiffres(siret).prefix(9)) }
 }

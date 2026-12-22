@@ -75,6 +75,7 @@ private struct LigneLigne: View {
     let deplacer: (Int) -> Void
 
     @State private var versCatalogue: EditionArticle?
+    @Query private var entreprises: [Entreprise]
 
     private var mandatsClient: [MandatDebours] {
         (client?.mandats ?? []).sorted { $0.dateSignature > $1.dateSignature }
@@ -84,7 +85,7 @@ private struct LigneLigne: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Picker("Type", selection: $ligne.type) {
-                    ForEach(TypeLigne.allCases) { Text($0.libelle).tag($0) }
+                    ForEach(TypeLigne.allCases) { Text($0.libelle(pour: ligne.categorie ?? entreprises.first?.activite ?? .liberal)).tag($0) }
                 }
                 .labelsHidden()
                 .frame(width: 140)
@@ -193,6 +194,12 @@ private struct LigneLigne: View {
             .font(.callout)
             .padding(.leading, 148)
 
+            if ligne.type.entreDansLeCA, let e = entreprises.first, ChoixActivite.estUtile(ligne.categorie, entreprise: e) {
+                ChoixActivite(categorieRaw: $ligne.categorieRaw, entreprise: e)
+                    .font(.callout)
+                    .padding(.leading, 148)
+            }
+
             if ligne.type != .prestation, let achat = ligne.achat {
                 Label("Achat du \(ContenuDocument.date(achat.date)) chez \(achat.fournisseur)\(achat.aUnJustificatif ? "" : " · sans justificatif")",
                       systemImage: "cart")
@@ -227,6 +234,27 @@ private extension LigneLigne {
             Text(libelle).foregroundStyle(.secondary).lineLimit(1).fixedSize()
             contenu().labelsHidden()
         }
+    }
+}
+
+/// Catégorie d'activité d'une ligne ou d'un article ; proposée seulement en activité mixte.
+struct ChoixActivite: View {
+    @Binding var categorieRaw: String
+    let entreprise: Entreprise
+
+    static func estUtile(_ categorie: CategorieActivite?, entreprise: Entreprise) -> Bool {
+        entreprise.activiteMixte || (categorie != nil && categorie != entreprise.activite)
+    }
+
+    var body: some View {
+        Picker("Activité", selection: Binding(
+            get: { CategorieActivite(rawValue: categorieRaw) ?? entreprise.activite },
+            set: { categorieRaw = $0.rawValue }
+        )) {
+            ForEach(CategorieActivite.allCases) { Text($0.libelle).tag($0) }
+        }
+        .frame(maxWidth: 380)
+        .help("Décide du taux URSSAF et du seuil appliqués à cette ligne")
     }
 }
 

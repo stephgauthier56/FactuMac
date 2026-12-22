@@ -7,7 +7,7 @@ enum DestinationAchat: String, Codable, CaseIterable, Identifiable {
     case debours
     /// Acheté à mon nom puis refacturé : la refacturation entre dans le chiffre d'affaires.
     case frais
-    /// Pour l'activité, non refacturé (en micro-BNC, il n'est pas déductible).
+    /// Pour l'activité, non refacturé (en micro-entreprise, il n'est pas déductible).
     case interne
 
     var id: String { rawValue }
@@ -39,7 +39,7 @@ enum DestinationAchat: String, Codable, CaseIterable, Identifiable {
 }
 
 enum CategorieAchat: String, Codable, CaseIterable, Identifiable {
-    case hebergement, nomDeDomaine, licence, logiciel, materiel, sousTraitance, autre
+    case hebergement, nomDeDomaine, licence, logiciel, materiel, marchandises, sousTraitance, autre
 
     var id: String { rawValue }
 
@@ -50,6 +50,7 @@ enum CategorieAchat: String, Codable, CaseIterable, Identifiable {
         case .licence: "Licence, extension, thème"
         case .logiciel: "Abonnement logiciel"
         case .materiel: "Matériel"
+        case .marchandises: "Marchandises à revendre"
         case .sousTraitance: "Sous-traitance"
         case .autre: "Autre"
         }

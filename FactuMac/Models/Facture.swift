@@ -21,6 +21,8 @@ struct AcompteDeduit: Codable, Hashable {
     var numero: String
     var date: Date
     var montant: Decimal
+    /// Répartition par catégorie d'activité ; absente des soldes émis avant la v1.3.
+    var ventilation: VentilationCA?
 }
 
 @Model
@@ -107,7 +109,8 @@ final class Facture {
             return liste
         }
         return (devis?.facturesAcompteEmises ?? []).map {
-            AcompteDeduit(numero: $0.numero ?? "", date: $0.dateEmission, montant: $0.totaux.netAPayer)
+            AcompteDeduit(numero: $0.numero ?? "", date: $0.dateEmission, montant: $0.totaux.netAPayer,
+                          ventilation: $0.ventilation)
         }
     }
 

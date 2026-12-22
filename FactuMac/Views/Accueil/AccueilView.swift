@@ -23,7 +23,7 @@ struct AccueilView: View {
     /// Alertes de seuils de l'année en cours ; aucune tant que les paramètres de l'année ne sont pas chargés.
     private func alertes(_ t: TableauDeBord) -> [AlerteSeuil] {
         guard let p = parametres.first(where: { $0.annee == t.annee }) else { return [] }
-        return t.alertesSeuils(p)
+        return t.alertesSeuils(p, activite: entreprises.first?.activite ?? .liberal)
     }
 
     var body: some View {
@@ -124,8 +124,10 @@ struct AccueilView: View {
         return Carte(titre: "Encaissé en \(String(t.annee))", symbole: "chart.line.uptrend.xyaxis", action: { navigation.rubrique = .urssaf }) {
             Valeur(Montant.texte(t.recettesAnnee))
             if let p {
-                JaugeSeuil(titre: "Franchise de TVA", valeur: t.recettesAnnee, seuil: p.seuilFranchiseTVA)
-                JaugeSeuil(titre: "Plafond micro", valeur: t.recettesAnnee, seuil: p.plafondMicro)
+                ForEach(GroupeSeuils.groupes(t.ventilationAnnee, parametres: p, activite: entreprises.first?.activite ?? .liberal)) { g in
+                    JaugeSeuil(titre: "Franchise de TVA" + g.portee.suffixe, valeur: g.chiffreAffaires, seuil: g.franchiseTVA)
+                    JaugeSeuil(titre: "Plafond micro" + g.portee.suffixe, valeur: g.chiffreAffaires, seuil: g.plafondMicro)
+                }
             }
         }
     }
@@ -138,8 +140,7 @@ struct AccueilView: View {
                                              debutActivite: e?.dateDebutActivite)
         Carte(titre: "Prochaine déclaration URSSAF", symbole: "building.columns", action: { navigation.rubrique = .urssaf }) {
             if let periode, let p = ParametresFiscaux.existants(parametres, annee: calendrierAnnee(periode)) {
-                let calcul = CalculURSSAF(chiffreAffaires: t.recettes(sur: periode), parametres: p,
-                                          versementLiberatoire: e?.versementLiberatoire ?? false)
+                let calcul = CalculURSSAF(ventilation: t.ventilation(sur: periode), parametres: p, entreprise: e)
                 let terminee = periode.fin <= t.jour
                 let retard = terminee && Calendar.current.startOfDay(for: t.jour) > periode.echeance
                 Valeur(Montant.texte(calcul.total))

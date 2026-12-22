@@ -25,6 +25,9 @@ final class Paiement {
     var montant: Decimal = 0
     /// Part du montant correspondant à des débours, exclue du chiffre d'affaires. Figée à la saisie.
     var partDebours: Decimal = 0
+    /// Parts de la recette en vente et en services BIC, figées à la saisie ; le reste est en BNC.
+    var partVente: Decimal = 0
+    var partServiceBIC: Decimal = 0
     var modeRaw: String = ModePaiement.virement.rawValue
     var reference: String = ""
     var dateSaisie: Date = Date()
@@ -44,6 +47,7 @@ final class Paiement {
         self.reference = reference
         if let facture {
             self.partDebours = Paiement.partDebours(montant: montant, facture: facture)
+            self.ventilation = facture.ventilation.repartir(recette)
         }
     }
 
@@ -54,6 +58,15 @@ final class Paiement {
 
     /// Recette au sens du livre de recettes et de l'URSSAF (hors débours).
     var recette: Decimal { montant - partDebours }
+
+    /// Recette par catégorie d'activité.
+    var ventilation: VentilationCA {
+        get { VentilationCA(vente: partVente, serviceBIC: partServiceBIC, liberal: recette - partVente - partServiceBIC) }
+        set {
+            partVente = newValue.vente
+            partServiceBIC = newValue.serviceBIC
+        }
+    }
 
     /// Ventilation au prorata : la part de débours dans le montant à payer de la facture.
     static func partDebours(montant: Decimal, facture: Facture) -> Decimal {
@@ -71,7 +84,9 @@ final class Paiement {
         case .acompte: return "Acompte"
         case .solde: return "Solde"
         case .avoir: return "Remboursement"
-        case .standard: return "Prestation"
+        case .standard:
+            if partVente == 0 { return "Prestation" }
+            return partVente == recette ? "Vente" : "Vente et prestation"
         }
     }
 }
@@ -165,6 +180,7 @@ enum Encaissement {
         let a = Paiement(facture: paiement.facture, date: date, montant: -paiement.montant, mode: paiement.mode,
                          reference: paiement.reference)
         a.partDebours = -paiement.partDebours
+        a.ventilation = -paiement.ventilation
         a.estAnnulation = true
         a.libelleAnnulation = "Annule l'encaissement du \(ContenuDocument.date(paiement.date))"
         contexte.insert(a)

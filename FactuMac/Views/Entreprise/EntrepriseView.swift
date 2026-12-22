@@ -54,10 +54,28 @@ private struct EntrepriseFormulaire: View {
                         .foregroundStyle(.red)
                 }
                 TextField("Code APE", text: $entreprise.codeAPE)
-                LabeledContent("Régime", value: Entreprise.regimeFiscal)
                 Picker("Déclaration URSSAF", selection: $entreprise.periodiciteURSSAF) {
                     ForEach(PeriodiciteURSSAF.allCases) { Text($0.libelle).tag($0) }
                 }
+            }
+
+            Section {
+                Picker("Activité principale", selection: $entreprise.activite) {
+                    ForEach(CategorieActivite.allCases) { Text($0.libelle).tag($0) }
+                }
+                Toggle("J'exerce aussi une activité d'une autre catégorie", isOn: $entreprise.activiteMixte)
+                if entreprise.peutEtreBIC {
+                    Picker("Statut pour le BIC", selection: $entreprise.estArtisan) {
+                        Text("Commerçant (CCI)").tag(false)
+                        Text("Artisan (CMA)").tag(true)
+                    }
+                }
+            } header: {
+                Text("Régime micro-entreprise")
+            } footer: {
+                Text(entreprise.activiteMixte
+                     ? "La catégorie se choisit sur chaque article et chaque ligne ; à défaut, c'est l'activité principale. Un changement ne modifie pas les factures déjà émises."
+                     : "Elle décide des taux URSSAF, des seuils et de la case de la déclaration de revenus. Votre catégorie figure sur votre espace URSSAF. Un changement ne modifie pas les factures déjà émises.")
             }
 
             Section("Coordonnées") {

@@ -1,0 +1,28 @@
+{
+  "version": "2026-12-22",
+  "annees": {
+    "2026": {
+      "tauxCotisations": "25.6",
+      "tauxCFP": "0.2",
+      "tauxVersementLiberatoire": "2.2",
+      "seuilFranchiseTVA": "37500",
+      "seuilMajoreTVA": "41250",
+      "plafondMicro": "83600",
+      "seuilCompteDedie": "10000",
+      "tauxCotisationsVente": "12.3",
+      "tauxVersementLiberatoireVente": "1",
+      "tauxCFPVente": "0.1",
+      "seuilFranchiseTVAVente": "85000",
+      "seuilMajoreTVAVente": "93500",
+      "plafondMicroVente": "203100",
+      "tauxCotisationsServiceBIC": "21.2",
+      "tauxVersementLiberatoireServiceBIC": "1.7",
+      "tauxCFPServiceBIC": "0.2",
+      "tauxCFPArtisan": "0.3",
+      "tauxChambreVente": "0.015",
+      "tauxChambreServiceBIC": "0.044",
+      "tauxChambreVenteArtisan": "0.22",
+      "tauxChambreServiceArtisan": "0.48"
+    }
+  }
+}

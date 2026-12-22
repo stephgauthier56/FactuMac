@@ -39,6 +39,12 @@ struct TableauDeBord {
         paiements.filter { $0.date >= debut && $0.date < fin }.reduce(0) { $0 + $1.recette }
     }
 
+    /// Recettes de l'année par catégorie d'activité.
+    var ventilationAnnee: VentilationCA {
+        let fin = calendrier.date(byAdding: .year, value: 1, to: debutAnnee)!
+        return paiements.filter { $0.date >= debutAnnee && $0.date < fin }.reduce(VentilationCA()) { $0 + $1.ventilation }
+    }
+
     var debutMois: Date { calendrier.dateInterval(of: .month, for: jour)!.start }
     var debutAnnee: Date { calendrier.dateInterval(of: .year, for: jour)!.start }
 
@@ -103,18 +109,20 @@ struct TableauDeBord {
         return periodes.first { $0.contient(jour) }
     }
 
-    func recettes(sur periode: PeriodeURSSAF) -> Decimal {
-        CalculURSSAF.chiffreAffaires(paiements, periode: periode)
+    func ventilation(sur periode: PeriodeURSSAF) -> VentilationCA {
+        CalculURSSAF.ventilation(paiements, periode: periode)
     }
 
     // MARK: Seuils (franchise de TVA, plafond micro)
 
     /// Recettes de l'année projetées au 31 décembre au rythme actuel ; nil en début d'année, trop tôt pour être fiable.
-    var projectionAnnee: Decimal? {
+    var projectionAnnee: Decimal? { projection(recettesAnnee) }
+
+    private func projection(_ recettes: Decimal) -> Decimal? {
         let ecoules = (calendrier.dateComponents([.day], from: debutAnnee, to: calendrier.startOfDay(for: jour)).day ?? 0) + 1
         let total = calendrier.range(of: .day, in: .year, for: jour)?.count ?? 365
         guard ecoules >= TableauDeBord.joursAvantProjection, ecoules < total else { return nil }
-        return Montant.arrondi(recettesAnnee * Decimal(total) / Decimal(ecoules))
+        return Montant.arrondi(recettes * Decimal(total) / Decimal(ecoules))
     }
 
     static let joursAvantProjection = 90
@@ -122,8 +130,24 @@ struct TableauDeBord {
     /// Alertes à afficher sur l'accueil, de la plus grave à la moins grave.
     /// Une seule alerte par sujet : la TVA (franchise ou seuil majoré) et le plafond micro.
     func alertesSeuils(franchiseTVA: Decimal, majoreTVA: Decimal, plafondMicro: Decimal, pourcentage: Decimal) -> [AlerteSeuil] {
-        let ca = recettesAnnee
-        let projection = projectionAnnee
+        alertesSeuils([GroupeSeuils(portee: .ensemble, chiffreAffaires: recettesAnnee, franchiseTVA: franchiseTVA,
+                                    majoreTVA: majoreTVA, plafondMicro: plafondMicro)], pourcentage: pourcentage)
+    }
+
+    /// En activité mixte, chaque sujet a deux seuils (total et part des services) : on montre le plus préoccupant.
+    func alertesSeuils(_ groupes: [GroupeSeuils], pourcentage: Decimal) -> [AlerteSeuil] {
+        let toutes = groupes.flatMap { alertes($0, pourcentage: pourcentage) }
+        func pire(_ estDuSujet: (AlerteSeuil) -> Bool) -> AlerteSeuil? {
+            toutes.filter(estDuSujet).max { ($0.niveau.gravite, $0.pourcentage) < ($1.niveau.gravite, $1.pourcentage) }
+        }
+        return [pire { $0.seuil != .plafondMicro }, pire { $0.seuil == .plafondMicro }].compactMap { $0 }
+            .enumerated().sorted { ($1.element.niveau.gravite, $0.offset) < ($0.element.niveau.gravite, $1.offset) }.map(\.element)
+    }
+
+    private func alertes(_ groupe: GroupeSeuils, pourcentage: Decimal) -> [AlerteSeuil] {
+        let ca = groupe.chiffreAffaires
+        let majoreTVA = groupe.majoreTVA
+        let projection = self.projection(ca)
         let part = min(max(pourcentage, 0), 100) / 100
 
         func alerte(_ seuil: SeuilFiscal, montant: Decimal) -> AlerteSeuil? {
@@ -133,20 +157,20 @@ struct TableauDeBord {
             else if ca >= montant * part { niveau = .approche }
             else if let projection, projection > montant { niveau = .rythme }
             else { return nil }
-            return AlerteSeuil(seuil: seuil, niveau: niveau, montantSeuil: montant, chiffreAffaires: ca, projection: projection)
+            return AlerteSeuil(seuil: seuil, niveau: niveau, montantSeuil: montant, chiffreAffaires: ca, projection: projection,
+                               portee: groupe.portee)
         }
 
         var alertes: [AlerteSeuil] = []
-        if let a = (ca > majoreTVA && majoreTVA > 0 ? alerte(.majoreTVA, montant: majoreTVA) : nil) ?? alerte(.franchiseTVA, montant: franchiseTVA) {
+        if let a = (ca > majoreTVA && majoreTVA > 0 ? alerte(.majoreTVA, montant: majoreTVA) : nil) ?? alerte(.franchiseTVA, montant: groupe.franchiseTVA) {
             alertes.append(a)
         }
-        if let a = alerte(.plafondMicro, montant: plafondMicro) { alertes.append(a) }
-        return alertes.sorted { $0.niveau.gravite > $1.niveau.gravite }
+        if let a = alerte(.plafondMicro, montant: groupe.plafondMicro) { alertes.append(a) }
+        return alertes
     }
 
-    func alertesSeuils(_ p: ParametresFiscaux) -> [AlerteSeuil] {
-        alertesSeuils(franchiseTVA: p.seuilFranchiseTVA, majoreTVA: p.seuilMajoreTVA,
-                      plafondMicro: p.plafondMicro, pourcentage: p.pourcentageAlerteSeuil)
+    func alertesSeuils(_ p: ParametresFiscaux, activite: CategorieActivite = .liberal) -> [AlerteSeuil] {
+        alertesSeuils(GroupeSeuils.groupes(ventilationAnnee, parametres: p, activite: activite), pourcentage: p.pourcentageAlerteSeuil)
     }
 
     // MARK: Tâche du jour (mode débutant)
@@ -180,6 +204,43 @@ enum Tache {
     case brouillonDevis(Devis)
 }
 
+/// Chiffre d'affaires à comparer à un jeu de seuils. Une activité de services ou de vente seule n'a qu'un groupe ;
+/// une activité mixte en a deux : le total face aux seuils des ventes, et la part des services face aux siens.
+struct GroupeSeuils: Equatable, Identifiable {
+    enum Portee: String {
+        case ensemble, total, services
+
+        /// À ajouter au nom du seuil, vide quand il n'y a pas d'ambiguïté.
+        var suffixe: String {
+            switch self {
+            case .ensemble: ""
+            case .total: " (ventes et services)"
+            case .services: " (part des services)"
+            }
+        }
+    }
+
+    let portee: Portee
+    let chiffreAffaires: Decimal
+    let franchiseTVA: Decimal
+    let majoreTVA: Decimal
+    let plafondMicro: Decimal
+
+    var id: Portee { portee }
+
+    static func groupes(_ v: VentilationCA, parametres p: ParametresFiscaux, activite: CategorieActivite) -> [GroupeSeuils] {
+        func services(_ portee: Portee, _ ca: Decimal) -> GroupeSeuils {
+            GroupeSeuils(portee: portee, chiffreAffaires: ca, franchiseTVA: p.seuilFranchiseTVA,
+                         majoreTVA: p.seuilMajoreTVA, plafondMicro: p.plafondMicro)
+        }
+        guard v.vente != 0 || (activite == .vente && v.services == 0) else { return [services(.ensemble, v.total)] }
+        let mixte = v.services != 0
+        let total = GroupeSeuils(portee: mixte ? .total : .ensemble, chiffreAffaires: v.total, franchiseTVA: p.seuilFranchiseTVAVente,
+                                 majoreTVA: p.seuilMajoreTVAVente, plafondMicro: p.plafondMicroVente)
+        return mixte ? [total, services(.services, v.services)] : [total]
+    }
+}
+
 enum SeuilFiscal {
     case franchiseTVA, majoreTVA, plafondMicro
 }
@@ -202,6 +263,7 @@ struct AlerteSeuil: Equatable {
     let montantSeuil: Decimal
     let chiffreAffaires: Decimal
     let projection: Decimal?
+    var portee: GroupeSeuils.Portee = .ensemble
 
     var reste: Decimal { max(0, montantSeuil - chiffreAffaires) }
 
@@ -210,7 +272,9 @@ struct AlerteSeuil: Equatable {
         return NSDecimalNumber(decimal: chiffreAffaires * 100 / montantSeuil).intValue
     }
 
-    var titre: String {
+    var titre: String { intitule + portee.suffixe }
+
+    private var intitule: String {
         switch (seuil, niveau) {
         case (.majoreTVA, _): "Seuil majoré de TVA dépassé"
         case (.franchiseTVA, .depasse): "Franchise de TVA dépassée"

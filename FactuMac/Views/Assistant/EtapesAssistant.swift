@@ -162,11 +162,12 @@ private struct LigneAssistant: View {
     @Bindable var ligne: Ligne
     let seule: Bool
     let supprimer: () -> Void
+    @Query private var entreprises: [Entreprise]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                TextField("Désignation", text: $ligne.designation, prompt: Text("Décris la prestation"))
+                TextField("Désignation", text: $ligne.designation, prompt: Text((ligne.categorie ?? entreprises.first?.activite) == .vente ? "Décris ce que tu vends" : "Décris la prestation"))
                     .textFieldStyle(.plain)
                     .font(.title3.weight(.semibold))
                 if ligne.type == .frais {
@@ -176,6 +177,9 @@ private struct LigneAssistant: View {
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Retirer cette ligne")
                     .help("Retirer cette ligne")
+            }
+            if let e = entreprises.first, ChoixActivite.estUtile(ligne.categorie, entreprise: e) {
+                ChoixActivite(categorieRaw: $ligne.categorieRaw, entreprise: e)
             }
             // Sur une ligne si la place suffit, sinon quantité puis prix en dessous.
             ViewThatFits(in: .horizontal) {
