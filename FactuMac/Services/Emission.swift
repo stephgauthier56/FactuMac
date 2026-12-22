@@ -122,6 +122,7 @@ enum Emission {
         guard p.isEmpty else { throw ErreurEmission.incomplet(p) }
         do {
             facture.dateEmission = date
+            facture.figerCategories(entreprise.activite)
             facture.numero = try Numerotation.attribuer(Numerotation.prefixeFacture, date: date, contexte: contexte)
             facture.emetteurFige = Coordonnees(entreprise: entreprise).encode()
             facture.clientFige = facture.client.map { Coordonnees(client: $0) }?.encode()
@@ -153,6 +154,7 @@ enum Emission {
         guard p.isEmpty else { throw ErreurEmission.incomplet(p) }
         do {
             devis.dateEmission = date
+            devis.figerCategories(entreprise.activite)
             if devis.numero == nil {
                 devis.numero = try Numerotation.attribuer(Numerotation.prefixeDevis, date: date, contexte: contexte)
             }
@@ -198,7 +200,16 @@ enum Conversion {
         let montant = Montant.arrondi(devis.totaux.prestations * pourcentage / 100)
         let texte = pourcentage.formatted(.number.locale(Locale(identifier: "fr_FR")))
         let designation = "Acompte de \(texte) % sur le devis \(devis.numero ?? "")" + (devis.objet.isEmpty ? "" : " – \(devis.objet)")
-        f.lignes.append(Ligne(designation: designation, quantite: 1, prixUnitaire: montant))
+        // Activité mixte : une ligne par catégorie, pour que l'acompte encaissé soit déclaré au bon taux.
+        let ventilation = devis.ventilationLignes(defaut: devis.categorieParDefaut(entreprise)).repartir(montant)
+        let categories = ventilation.categories
+        for (i, c) in categories.enumerated() {
+            let l = Ligne(designation: categories.count > 1 ? "\(designation) (\(c == .vente ? "ventes" : c == .serviceBIC ? "prestations BIC" : "prestations libérales"))" : designation,
+                          quantite: 1, prixUnitaire: ventilation[c], ordre: i)
+            l.categorie = c
+            f.lignes.append(l)
+        }
+        if categories.isEmpty { f.lignes.append(Ligne(designation: designation, quantite: 1, prixUnitaire: montant)) }
         return f
     }
 
@@ -222,13 +233,20 @@ enum Conversion {
         a.referenceOrigine = "\(facture.numero ?? "") du \(ContenuDocument.date(facture.dateEmission))"
         if facture.type == .solde {
             // Un avoir sur solde porte sur le reste facturé, pas sur les acomptes déjà facturés.
-            let t = facture.totaux
-            a.lignes.append(Ligne(designation: "Annulation de la facture de solde \(facture.numero ?? "") (prestations, acomptes déduits)",
-                                  quantite: 1, prixUnitaire: t.prestations - t.acomptes))
+            let ventilation = facture.ventilation
+            for (i, c) in ventilation.categories.enumerated() {
+                let l = Ligne(designation: "Annulation de la facture de solde \(facture.numero ?? "") (\(c == .vente ? "ventes" : "prestations"), acomptes déduits)",
+                              quantite: 1, prixUnitaire: ventilation[c], ordre: i)
+                l.categorie = c
+                a.lignes.append(l)
+            }
             copier(facture.lignesOrdonnees.filter { $0.type == .debours }, vers: a)
+            for l in a.lignes where l.type == .debours { l.ordre += ventilation.categories.count }
         } else {
             copier(facture.lignesOrdonnees, vers: a)
         }
+        // Un avoir garde la catégorie de la facture corrigée, même si l'activité a changé depuis.
+        a.figerCategories(.liberal)
         return a
     }
 

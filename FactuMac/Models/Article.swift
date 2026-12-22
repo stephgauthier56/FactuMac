@@ -8,6 +8,8 @@ final class Article {
     var reference: String = ""
     var designation: String = ""
     var typeRaw: String = TypeLigne.prestation.rawValue
+    /// Catégorie d'activité ; vide : l'activité principale de l'entreprise.
+    var categorieRaw: String = ""
     var unite: String = ""
     var prixUnitaire: Decimal = 0
     var notes: String = ""
@@ -26,6 +28,11 @@ final class Article {
     var type: TypeLigne {
         get { TypeLigne(rawValue: typeRaw) ?? .prestation }
         set { typeRaw = newValue.rawValue }
+    }
+
+    var categorie: CategorieActivite? {
+        get { CategorieActivite(rawValue: categorieRaw) }
+        set { categorieRaw = newValue?.rawValue ?? "" }
     }
 
     /// Vrai si le texte saisi correspond à cet article (référence ou désignation, sans casse).
@@ -95,6 +102,7 @@ extension Ligne {
         referenceArticle = article.reference
         designation = article.designation
         type = article.type
+        categorieRaw = article.categorieRaw
         unite = article.unite
         prixUnitaire = article.prixUnitaire
         if article.type == .debours { quantite = 1 }

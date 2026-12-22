@@ -85,19 +85,20 @@ struct ContenuDocument {
             ?? Coordonnees(nom: "Client à choisir", adresse: [])
         let lignes = Self.imprimer(devis.lignesOrdonnees)
         let t = devis.totaux
+        let nature = devis.nature(defaut: devis.categorieParDefaut(entreprise))
 
         var infos = [Info(libelle: "Date", valeur: Self.date(devis.dateEmission)),
                      Info(libelle: "Valable jusqu'au", valeur: Self.date(devis.dateFinValidite))]
         if !devis.delaiExecution.isEmpty { infos.append(Info(libelle: "Exécution", valeur: devis.delaiExecution)) }
 
-        var totaux = [Total(libelle: "Total prestations HT", montant: Montant.texte(t.prestations))]
+        var totaux = [Total(libelle: nature == .services ? "Total prestations HT" : "Total HT", montant: Montant.texte(t.prestations))]
         totaux.append(Total(libelle: "TVA", montant: "non applicable"))
         if t.debours != 0 { totaux.append(Total(libelle: "Débours (estimation)", montant: Montant.texte(t.debours))) }
         totaux.append(Total(libelle: "Total", montant: Montant.texte(t.total), emphase: true))
 
-        var mentions = [entreprise.mentionTVA, "Nature des opérations : prestations de services.", "Devis gratuit."]
+        var mentions = [entreprise.mentionTVA, nature.mention, "Devis gratuit."]
         if devis.pourcentageAcompte > 0 {
-            mentions.append("Acompte de \(Self.quantite(devis.pourcentageAcompte)) % à la signature, soit \(Montant.texte(devis.montantAcompteDemande)), facturé à l'acceptation du devis. Solde à la fin de la prestation.")
+            mentions.append("Acompte de \(Self.quantite(devis.pourcentageAcompte)) % à la signature, soit \(Montant.texte(devis.montantAcompteDemande)), facturé à l'acceptation du devis. Solde \(nature == .biens ? "à la livraison" : "à la fin de la prestation").")
         }
         mentions.append("Paiement à \(entreprise.delaiPaiementJours == 0 ? "réception" : "\(entreprise.delaiPaiementJours) jours") de la date de facture.")
         if !lignes.debours.isEmpty { mentions.append(Self.mentionDebours) }
@@ -119,14 +120,15 @@ struct ContenuDocument {
             ?? Coordonnees(nom: "Client à choisir", adresse: [])
         let lignes = Self.imprimer(facture.lignesOrdonnees)
         let t = facture.totaux
+        let nature = facture.nature(defaut: facture.categorieParDefaut(entreprise))
 
         var infos = [Info(libelle: "Date d'émission", valeur: Self.date(facture.dateEmission))]
         if facture.type == .acompte {
             infos.append(Info(libelle: "Versement attendu le", valeur: Self.date(facture.dateEcheance)))
         } else if let fin = facture.finPrestation, !Calendar.current.isDate(fin, inSameDayAs: facture.debutPrestation) {
-            infos.append(Info(libelle: "Prestation", valeur: "du \(Self.date(facture.debutPrestation)) au \(Self.date(fin))"))
+            infos.append(Info(libelle: nature == .biens ? "Livraison" : "Prestation", valeur: "du \(Self.date(facture.debutPrestation)) au \(Self.date(fin))"))
         } else {
-            infos.append(Info(libelle: "Date de la prestation", valeur: Self.date(facture.debutPrestation)))
+            infos.append(Info(libelle: nature == .biens ? "Date de livraison" : "Date de la prestation", valeur: Self.date(facture.debutPrestation)))
         }
         if facture.type != .avoir {
             infos.append(Info(libelle: "Échéance", valeur: Self.date(facture.dateEcheance)))
@@ -144,7 +146,7 @@ struct ContenuDocument {
             infos.append(Info(libelle: "Lieu d'exécution", valeur: facture.adresseExecution))
         }
 
-        var totaux = [Total(libelle: "Total prestations HT", montant: Montant.texte(t.prestations)),
+        var totaux = [Total(libelle: nature == .services ? "Total prestations HT" : "Total HT", montant: Montant.texte(t.prestations)),
                       Total(libelle: "TVA", montant: "non applicable")]
         if t.debours != 0 { totaux.append(Total(libelle: "Total débours", montant: Montant.texte(t.debours))) }
         for a in facture.acomptesDeduits {
@@ -159,7 +161,7 @@ struct ContenuDocument {
             totaux.append(Total(libelle: "Net à payer", montant: Montant.texte(t.netAPayer), emphase: true))
         }
 
-        var mentions = [entreprise.mentionTVA, "Nature des opérations : prestations de services."]
+        var mentions = [entreprise.mentionTVA, nature.mention]
         if facture.type == .avoir {
             mentions.append("Cet avoir annule ou réduit la facture \(facture.referenceOrigine). Il sera remboursé ou déduit d'un prochain règlement.")
         } else {

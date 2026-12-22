@@ -32,6 +32,8 @@ final class Ligne {
     /// Référence de l'article du catalogue d'où vient la ligne (copiée, pas liée).
     var referenceArticle: String = ""
     var typeRaw: String = TypeLigne.prestation.rawValue
+    /// Catégorie d'activité (valeur brute de `CategorieActivite`) ; vide : l'activité principale, figée à l'émission.
+    var categorieRaw: String = ""
     var designation: String = ""
     var quantite: Decimal = 1
     var unite: String = ""
@@ -64,12 +66,18 @@ final class Ligne {
         set { typeRaw = newValue.rawValue }
     }
 
+    var categorie: CategorieActivite? {
+        get { CategorieActivite(rawValue: categorieRaw) }
+        set { categorieRaw = newValue?.rawValue ?? "" }
+    }
+
     var montant: Decimal { Montant.arrondi(quantite * prixUnitaire - remise) }
 
     /// Copie détachée, pour passer d'un devis à une facture ou d'une facture à un avoir.
     func copie() -> Ligne {
         let l = Ligne(type: type, designation: designation, quantite: quantite, prixUnitaire: prixUnitaire, ordre: ordre)
         l.referenceArticle = referenceArticle
+        l.categorieRaw = categorieRaw
         l.unite = unite
         l.remise = remise
         l.fournisseur = fournisseur

@@ -230,6 +230,7 @@ struct ContentView: View {
             stripe.charger(base: bases.courante, coffre: coffreStripe, service: serviceStripe)
             superpdp.charger(base: bases.courante, coffre: coffreSuperPDP, service: serviceSuperPDP)
             await stripe.synchroniser(contexte: contexte)
+            await TauxDistants.actualiser(contexte: contexte)
             // Factures à transmettre, statuts, encaissements et factures fournisseurs reçues.
             await superpdp.synchroniser(contexte: contexte)
         }

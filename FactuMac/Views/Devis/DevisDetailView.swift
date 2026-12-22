@@ -224,7 +224,7 @@ struct TotauxSection: View {
 
     var body: some View {
         Section("Totaux") {
-            LabeledContent("Prestations HT (chiffre d'affaires)", value: Montant.texte(totaux.prestations))
+            LabeledContent("Total HT (chiffre d'affaires)", value: Montant.texte(totaux.prestations))
             if totaux.debours != 0 {
                 LabeledContent("Débours (hors chiffre d'affaires)", value: Montant.texte(totaux.debours))
             }

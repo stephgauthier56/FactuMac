@@ -180,7 +180,7 @@ private struct FactureEmise: View {
                         LabeledContent("Échéance", value: facture.dateEcheance.formatted(date: .long, time: .omitted))
                     }
                     LabeledContent("Client", value: facture.nomClient)
-                    LabeledContent("Prestations (CA)", value: Montant.texte(facture.totaux.prestations))
+                    LabeledContent("Chiffre d'affaires", value: Montant.texte(facture.totaux.prestations))
                     if facture.totaux.debours != 0 {
                         LabeledContent("Débours (hors CA)", value: Montant.texte(facture.totaux.debours))
                     }

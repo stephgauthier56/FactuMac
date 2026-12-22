@@ -38,14 +38,19 @@ struct URSSAFView: View {
         .sheet(item: $aDeclarer) { periode in
             if let e = entreprises.first, let p = parametres.first(where: { $0.annee == annee }) {
                 SaisieDeclarationView(periode: periode,
-                                      calcul: CalculURSSAF(chiffreAffaires: CalculURSSAF.chiffreAffaires(paiements, periode: periode),
-                                                           parametres: p, versementLiberatoire: e.versementLiberatoire),
+                                      calcul: CalculURSSAF(ventilation: CalculURSSAF.ventilation(paiements, periode: periode),
+                                                           parametres: p, entreprise: e),
                                       existante: declarations.first { $0.periode == periode.cle })
             }
         }
         .sheet(isPresented: $reglages) {
-            if let p = parametres.first(where: { $0.annee == annee }) { ParametresFiscauxView(parametres: p) }
+            if let p = parametres.first(where: { $0.annee == annee }) { ParametresFiscauxView(parametres: p, avecBIC: avecBIC) }
         }
+    }
+
+    /// Les taux du BIC ne s'affichent que s'ils servent.
+    private var avecBIC: Bool {
+        entreprises.first?.peutEtreBIC == true || paiements.contains { $0.ventilation.comporteBIC }
     }
 
     private func preparer() {
@@ -80,18 +85,33 @@ private struct TableauURSSAF: View {
             .filter { debut == nil || $0.fin > debut! }
             .map { p in
             Ligne(periode: p,
-                  calcul: CalculURSSAF(chiffreAffaires: CalculURSSAF.chiffreAffaires(paiements, periode: p),
-                                       parametres: parametres, versementLiberatoire: entreprise.versementLiberatoire),
+                  calcul: CalculURSSAF(ventilation: CalculURSSAF.ventilation(paiements, periode: p), parametres: parametres, entreprise: entreprise),
                   declaration: declarations.first { $0.periode == p.cle })
         }
     }
 
-    private var caAnnee: Decimal {
-        paiements.filter { Calendar.current.component(.year, from: $0.date) == annee }.reduce(0) { $0 + $1.recette }
+    private var ventilationAnnee: VentilationCA {
+        paiements.filter { Calendar.current.component(.year, from: $0.date) == annee }.reduce(VentilationCA()) { $0 + $1.ventilation }
+    }
+
+    /// Catégories dont il faut rappeler les taux : celles encaissées dans l'année et l'activité principale.
+    private func categories(_ v: VentilationCA) -> [CategorieActivite] {
+        CategorieActivite.allCases.filter { v[$0] != 0 || $0 == entreprise.activite }
+    }
+
+    private func texteTaux(_ c: CategorieActivite, seule: Bool) -> String {
+        let t = parametres.taux(c, artisan: entreprise.estArtisan)
+        return (seule ? "Taux \(annee) : " : "\(c.libelleCourt) \(annee) : ")
+            + "cotisations \(pourcent(t.cotisations)), formation \(pourcent(t.cfp))"
+            + (t.chambre > 0 ? ", chambre \(pourcent(t.chambre))" : "")
+            + (entreprise.versementLiberatoire ? ", impôt \(pourcent(t.impot))" : "")
     }
 
     var body: some View {
         let lignes = lignes
+        let ventilation = ventilationAnnee
+        let categories = categories(ventilation)
+        let avecChambre = categories.contains { $0 != .liberal }
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 28) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -101,9 +121,11 @@ private struct TableauURSSAF: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                     Toggle("Versement libératoire de l'impôt", isOn: $entreprise.versementLiberatoire)
-                    Text("Taux \(annee) : cotisations \(pourcent(parametres.tauxCotisations)), formation \(pourcent(parametres.tauxCFP))\(entreprise.versementLiberatoire ? ", impôt \(pourcent(parametres.tauxVersementLiberatoire))" : "")")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    ForEach(categories) { c in
+                        Text(texteTaux(c, seule: categories.count == 1))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     if let date = entreprise.dateDebutActivite {
                         DatePicker("Début d'activité", selection: Binding(get: { date }, set: { entreprise.dateDebutActivite = $0 }),
                                    displayedComponents: .date)
@@ -121,11 +143,17 @@ private struct TableauURSSAF: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Chiffre d'affaires encaissé \(String(annee)) : \(Montant.texte(caAnnee))").font(.headline).monospacedDigit()
-                    Jauge(titre: "Franchise de TVA", valeur: caAnnee, seuil: parametres.seuilFranchiseTVA)
-                    Jauge(titre: "Seuil majoré de TVA", valeur: caAnnee, seuil: parametres.seuilMajoreTVA)
-                    Jauge(titre: "Plafond micro-entreprise", valeur: caAnnee, seuil: parametres.plafondMicro)
-                    Jauge(titre: "Compte bancaire dédié", valeur: caAnnee, seuil: parametres.seuilCompteDedie)
+                    Text("Chiffre d'affaires encaissé \(String(annee)) : \(Montant.texte(ventilation.total))").font(.headline).monospacedDigit()
+                    if ventilation.categories.count > 1 {
+                        Text(ventilation.categories.map { "\($0.libelleCourt) \(Montant.texte(ventilation[$0]))" }.joined(separator: " · "))
+                            .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                    ForEach(GroupeSeuils.groupes(ventilation, parametres: parametres, activite: entreprise.activite)) { g in
+                        Jauge(titre: "Franchise de TVA" + g.portee.suffixe, valeur: g.chiffreAffaires, seuil: g.franchiseTVA)
+                        Jauge(titre: "Seuil majoré de TVA" + g.portee.suffixe, valeur: g.chiffreAffaires, seuil: g.majoreTVA)
+                        Jauge(titre: "Plafond micro-entreprise" + g.portee.suffixe, valeur: g.chiffreAffaires, seuil: g.plafondMicro)
+                    }
+                    Jauge(titre: "Compte bancaire dédié", valeur: ventilation.total, seuil: parametres.seuilCompteDedie)
                 }
                 .frame(maxWidth: 420)
             }
@@ -133,11 +161,21 @@ private struct TableauURSSAF: View {
 
             Table(lignes) {
                 TableColumn("Période") { l in Text(l.periode.libelle) }
-                TableColumn("CA encaissé") { l in Text(Montant.texte(l.calcul.chiffreAffaires)).monospacedDigit() }
-                    .width(ideal: 100)
+                TableColumn("CA encaissé") { l in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(Montant.texte(l.calcul.chiffreAffaires))
+                        if l.calcul.details.count > 1 {
+                            ForEach(l.calcul.details) { d in
+                                Text("\(d.categorie.libelleCourt) \(Montant.texte(d.chiffreAffaires))").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .monospacedDigit()
+                }
+                .width(ideal: categories.count > 1 ? 150 : 100)
                 TableColumn("Cotisations") { l in Text(Montant.texte(l.calcul.cotisations)).monospacedDigit() }
                     .width(ideal: 95)
-                TableColumn("Formation") { l in Text(Montant.texte(l.calcul.cfp)).monospacedDigit() }
+                TableColumn(avecChambre ? "Formation, chambre" : "Formation") { l in Text(Montant.texte(l.calcul.cfp + l.calcul.chambre)).monospacedDigit() }
                     .width(ideal: 80)
                 TableColumn("Impôt") { l in
                     Text(entreprise.versementLiberatoire ? Montant.texte(l.calcul.impot) : "–").monospacedDigit()
@@ -224,6 +262,11 @@ private struct SaisieDeclarationView: View {
             Form {
                 Section(periode.libelle) {
                     LabeledContent("CA encaissé calculé", value: Montant.texte(calcul.chiffreAffaires))
+                    if calcul.details.contains(where: { $0.categorie != .liberal }) {
+                        ForEach(calcul.details) { d in
+                            LabeledContent("dont \(d.categorie.libelle)", value: Montant.texte(d.chiffreAffaires))
+                        }
+                    }
                     LabeledContent("Cotisations estimées", value: Montant.texte(calcul.total))
                     LabeledContent("Date limite", value: periode.echeance.formatted(date: .long, time: .omitted))
                 }
@@ -270,21 +313,48 @@ private struct SaisieDeclarationView: View {
 
 private struct ParametresFiscauxView: View {
     @Bindable var parametres: ParametresFiscaux
+    let avecBIC: Bool
     @Environment(\.dismiss) private var fermer
 
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                Section("Taux \(String(parametres.annee)) (en %)") {
-                    TextField("Cotisations sociales (BNC)", value: $parametres.tauxCotisations, format: .number)
-                    TextField("Formation professionnelle", value: $parametres.tauxCFP, format: .number)
-                    TextField("Versement libératoire", value: $parametres.tauxVersementLiberatoire, format: .number)
+                Section("Taux \(String(parametres.annee)) (en %)\(avecBIC ? " – prestations libérales (BNC)" : "")") {
+                    taux("Cotisations sociales (BNC)", \.tauxCotisations)
+                    taux("Formation professionnelle", \.tauxCFP)
+                    taux("Versement libératoire", \.tauxVersementLiberatoire)
                 }
-                Section("Seuils \(String(parametres.annee))") {
-                    TextField("Franchise de TVA", value: $parametres.seuilFranchiseTVA, format: Montant.style)
-                    TextField("Seuil majoré de TVA", value: $parametres.seuilMajoreTVA, format: Montant.style)
-                    TextField("Plafond micro-entreprise", value: $parametres.plafondMicro, format: Montant.style)
-                    TextField("Compte bancaire dédié", value: $parametres.seuilCompteDedie, format: Montant.style)
+                if avecBIC {
+                    Section("Prestations commerciales ou artisanales (BIC)") {
+                        taux("Cotisations sociales", \.tauxCotisationsServiceBIC)
+                        taux("Formation professionnelle, commerçant", \.tauxCFPServiceBIC)
+                        taux("Taxe de chambre, commerçant (CCI)", \.tauxChambreServiceBIC)
+                        taux("Taxe de chambre, artisan (CMA)", \.tauxChambreServiceArtisan)
+                        taux("Versement libératoire", \.tauxVersementLiberatoireServiceBIC)
+                    }
+                    Section {
+                        taux("Cotisations sociales", \.tauxCotisationsVente)
+                        taux("Formation professionnelle, commerçant", \.tauxCFPVente)
+                        taux("Taxe de chambre, commerçant (CCI)", \.tauxChambreVente)
+                        taux("Taxe de chambre, artisan (CMA)", \.tauxChambreVenteArtisan)
+                        taux("Versement libératoire", \.tauxVersementLiberatoireVente)
+                        taux("Formation professionnelle, artisan (ventes et services)", \.tauxCFPArtisan)
+                    } header: {
+                        Text("Vente de marchandises (BIC)")
+                    } footer: {
+                        Text("La taxe de chambre des artisans est plus élevée en Alsace (0,29 % vente, 0,65 % services) et en Moselle (0,37 % et 0,83 %).")
+                    }
+                    Section("Seuils \(String(parametres.annee)) – ventes, ou total en activité mixte") {
+                        TextField("Franchise de TVA", value: valeur(\.seuilFranchiseTVAVente), format: Montant.style)
+                        TextField("Seuil majoré de TVA", value: valeur(\.seuilMajoreTVAVente), format: Montant.style)
+                        TextField("Plafond micro-entreprise", value: valeur(\.plafondMicroVente), format: Montant.style)
+                    }
+                }
+                Section("Seuils \(String(parametres.annee))\(avecBIC ? " – prestations de services" : "")") {
+                    TextField("Franchise de TVA", value: valeur(\.seuilFranchiseTVA), format: Montant.style)
+                    TextField("Seuil majoré de TVA", value: valeur(\.seuilMajoreTVA), format: Montant.style)
+                    TextField("Plafond micro-entreprise", value: valeur(\.plafondMicro), format: Montant.style)
+                    TextField("Compte bancaire dédié", value: valeur(\.seuilCompteDedie), format: Montant.style)
                 }
                 Section {
                     TextField("Prévenir à partir de (en %)", value: $parametres.pourcentageAlerteSeuil, format: .number)
@@ -296,7 +366,9 @@ private struct ParametresFiscauxView: View {
                 Section {
                     Toggle("Valeurs vérifiées pour \(String(parametres.annee))", isOn: $parametres.verifie)
                 } footer: {
-                    Text("Ces valeurs changent par loi de finances : vérifiez-les chaque début d'année sur service-public.fr ou urssaf.fr.")
+                    Text(parametres.versionTaux.isEmpty
+                         ? "Ces valeurs changent par loi de finances : vérifiez-les chaque début d'année sur service-public.fr ou urssaf.fr. Une fois cochées, FactuMac ne les remplace plus."
+                         : "Valeurs publiées avec FactuMac le \(parametres.versionTaux), mises à jour automatiquement. Si vous en modifiez une, FactuMac ne les remplacera plus.")
                 }
             }
             .formStyle(.grouped)
@@ -307,5 +379,18 @@ private struct ParametresFiscauxView: View {
             .padding()
         }
         .frame(width: 460)
+    }
+
+    /// Une valeur modifiée à la main n'est plus tenue à jour par le fichier publié.
+    private func valeur(_ chemin: ReferenceWritableKeyPath<ParametresFiscaux, Decimal>) -> Binding<Decimal> {
+        Binding(get: { parametres[keyPath: chemin] }, set: {
+            guard $0 != parametres[keyPath: chemin] else { return }
+            parametres[keyPath: chemin] = $0
+            parametres.versionTaux = ""
+        })
+    }
+
+    private func taux(_ titre: String, _ chemin: ReferenceWritableKeyPath<ParametresFiscaux, Decimal>) -> some View {
+        TextField(titre, value: valeur(chemin), format: .number)
     }
 }

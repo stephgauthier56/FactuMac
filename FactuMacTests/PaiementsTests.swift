@@ -152,12 +152,12 @@ struct PaiementsTests {
 
     @Test func calculDesCotisations() {
         let p = ParametresFiscaux.pour(2026, contexte: contexte)
-        let c = CalculURSSAF(chiffreAffaires: Decimal(string: "1000.40")!, parametres: p, versementLiberatoire: true)
+        let c = CalculURSSAF(ventilation: VentilationCA(liberal: Decimal(string: "1000.40")!), parametres: p, artisan: false, versementLiberatoire: true)
         #expect(c.chiffreAffaires == 1000)
         #expect(c.cotisations == 256)
         #expect(c.cfp == 2)
         #expect(c.impot == 22)
-        let sansVL = CalculURSSAF(chiffreAffaires: 1000, parametres: p, versementLiberatoire: false)
+        let sansVL = CalculURSSAF(ventilation: VentilationCA(liberal: 1000), parametres: p, artisan: false, versementLiberatoire: false)
         #expect(sansVL.total == 258)
     }
 

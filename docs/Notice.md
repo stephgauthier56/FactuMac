@@ -1,13 +1,13 @@
 ---
-title: "FactuMac 1.2 — Notice d'utilisation"
-subtitle: "Facturation d'une micro-entreprise en BNC, franchise de TVA"
-date: "Version 1.2, décembre 2026"
+title: "FactuMac 1.3 — Notice d'utilisation"
+subtitle: "Facturation d'une micro-entreprise (BNC, BIC ou mixte), franchise de TVA"
+date: "Version 1.3, décembre 2026"
 lang: fr
 ---
 
 # Présentation
 
-FactuMac est une application macOS de facturation pour une micro-entreprise en prestations de services libérales (BNC), en franchise de TVA. Elle couvre tout le cycle : fiche client retrouvée par SIRET, devis, factures d'acompte et de solde, avoirs, débours, encaissements, livre de recettes et déclaration de chiffre d'affaires à l'URSSAF.
+FactuMac est une application macOS de facturation pour une micro-entreprise en franchise de TVA : prestations libérales (BNC), prestations commerciales ou artisanales (BIC), vente de marchandises (BIC), ou plusieurs à la fois. Elle couvre tout le cycle : fiche client retrouvée par SIRET, devis, factures d'acompte et de solde, avoirs, débours, encaissements, livre de recettes et déclaration de chiffre d'affaires à l'URSSAF.
 
 Toutes les données restent sur votre Mac. Une connexion n'est nécessaire que pour rechercher une entreprise par son SIRET (annuaire public, sans compte ni clé) et pour les services que vous choisissez de régler : paiement par carte (Stripe) et facture électronique (Super PDP).
 
@@ -65,13 +65,30 @@ Avant toute facture, remplissez la rubrique **Mon entreprise** (barre latérale,
 
 - **Identité :** prénom et nom. FactuMac ajoute automatiquement la mention « EI » exigée sur les documents d'un entrepreneur individuel.
 - **SIRET :** saisissez-le puis cliquez sur **Compléter** pour remplir l'adresse et le code APE depuis l'annuaire des entreprises.
-- **Régime :** micro-entreprise BNC. Choisissez la **périodicité de déclaration URSSAF** : mensuelle (par défaut) ou trimestrielle.
+- **Déclaration URSSAF :** mensuelle (par défaut) ou trimestrielle.
+- **Régime micro-entreprise :** votre activité principale (voir *Activités BNC, BIC et mixtes*).
 - **Banque :** IBAN et BIC, imprimés sur les factures pour le virement.
 - **Mentions :** la mention de TVA (« TVA non applicable, art. 293 B du CGI »), le délai de paiement par défaut (60 jours maximum entre professionnels) et le taux des pénalités de retard.
 - **Devis :** durée de validité et pourcentage d'acompte proposés par défaut.
 - **Apparence des documents :** **Choisir une image…** (ou glissez un fichier) importe votre logo, imprimé en haut à gauche des devis et factures. Formats conseillés : carré de 500 × 500 pixels ou long de 1000 × 500. Les documents déjà émis ne changent pas.
 
 Une facture ne peut pas être émise tant que votre nom, votre SIRET et votre adresse ne sont pas renseignés.
+
+# Activités BNC, BIC et mixtes
+
+La **catégorie d'activité** décide des taux URSSAF, des seuils et de la case de la déclaration de revenus. Elle se règle dans **Mon entreprise**, section **Régime micro-entreprise** ; votre catégorie figure sur votre espace URSSAF.
+
+| Catégorie | Cotisations 2026 | Formation | Impôt libératoire | Franchise de TVA | Plafond micro |
+|---|---|---|---|---|---|
+| **Prestations libérales (BNC)** | 25,6 % | 0,2 % | 2,2 % | 37 500 € | 83 600 € |
+| **Prestations commerciales ou artisanales (BIC)** | 21,2 % | 0,2 % (artisan 0,3 %) | 1,7 % | 37 500 € | 83 600 € |
+| **Vente de marchandises (BIC)** | 12,3 % | 0,1 % (artisan 0,3 %) | 1 % | 85 000 € | 203 100 € |
+
+- **Commerçant ou artisan.** En BIC, indiquez votre statut : il change la contribution à la formation et la **taxe pour frais de chambre** (CCI ou CMA), ajoutée aux cotisations estimées. Les taux d'Alsace et de Moselle se corrigent dans **Taux et seuils**.
+- **Activité mixte.** Cochez **J'exerce aussi une activité d'une autre catégorie** : un choix **Activité** apparaît sur chaque article du catalogue et chaque ligne. Sans choix, la ligne suit l'activité principale. Un acompte est alors réparti sur une ligne par catégorie, et chaque encaissement est ventilé au prorata de la facture.
+- **Seuils en activité mixte.** Le total est comparé aux seuils des ventes, et la part des services (BIC et BNC réunis) aux seuils des services. L'accueil montre l'alerte la plus grave.
+- **Factures.** La nature des opérations (livraisons de biens, prestations de services ou les deux) est imprimée et transmise dans le Factur-X.
+- **Changer d'activité** ne modifie ni les factures déjà émises ni les encaissements déjà enregistrés. Tout ce qui a été émis avant la version 1.3 reste en BNC.
 
 # Clients
 
@@ -144,7 +161,7 @@ Les factures, acomptes, soldes et avoirs émis sont des **Factur-X** : un PDF no
 
 ## Mentions générées automatiquement
 
-Vous n'avez rien à saisir : chaque facture porte la mention 293 B, la nature des opérations (prestations de services), la date d'échéance, le taux des pénalités de retard, l'indemnité de 40 € (clients professionnels), « Escompte pour paiement anticipé : néant », les moyens de paiement acceptés (virement, carte bancaire, Wero), le SIREN du client professionnel et votre IBAN.
+Vous n'avez rien à saisir : chaque facture porte la mention 293 B, la nature des opérations (prestations de services, livraisons de biens ou les deux), la date d'échéance, le taux des pénalités de retard, l'indemnité de 40 € (clients professionnels), « Escompte pour paiement anticipé : néant », les moyens de paiement acceptés (virement, carte bancaire, Wero), le SIREN du client professionnel et votre IBAN.
 
 # Les trois types de lignes
 
@@ -270,7 +287,7 @@ Rubrique **Déclaration URSSAF**.
 - le **versement libératoire** de l'impôt sur le revenu, si vous l'avez choisi ;
 - **la date de début d'activité** : cliquez sur *Indiquer la date de début d'activité* lors de la première utilisation, sinon les périodes antérieures apparaissent « en retard ».
 
-**Le tableau** donne, pour chaque mois ou trimestre : le chiffre d'affaires encaissé (débours exclus, arrondi à l'euro, c'est le montant à déclarer), les cotisations sociales, la contribution à la formation professionnelle, l'impôt libératoire le cas échéant, le total à payer, la date limite et l'état :
+**Le tableau** donne, pour chaque mois ou trimestre : le chiffre d'affaires encaissé (débours exclus, arrondi à l'euro, c'est le montant à déclarer), les cotisations sociales, la contribution à la formation professionnelle (et la taxe de chambre en BIC), l'impôt libératoire le cas échéant, le total à payer, la date limite et l'état :
 
 - **En cours** ou **À venir** : la période n'est pas terminée ;
 - **À déclarer** : la période est terminée, la date limite n'est pas passée ;
@@ -279,11 +296,11 @@ Rubrique **Déclaration URSSAF**.
 
 Les dates limites : le dernier jour du mois suivant en mensuel ; 30 avril, 31 juillet, 31 octobre et 31 janvier en trimestriel. Une période sans recette se déclare quand même, à zéro.
 
-**Déclarer.** Faites la déclaration sur autoentrepreneur.urssaf.fr avec le montant affiché, puis cliquez sur **Déclarer…** dans FactuMac pour noter la date, le CA déclaré et le montant payé.
+**Déclarer.** Faites la déclaration sur autoentrepreneur.urssaf.fr avec le montant affiché (réparti par catégorie si vous en avez plusieurs), puis cliquez sur **Déclarer…** dans FactuMac pour noter la date, le CA déclaré et le montant payé.
 
-**Jauges.** Le CA encaissé de l'année est comparé au seuil de franchise de TVA (37 500 €), au seuil majoré (41 250 €), au plafond du régime micro-entreprise (83 600 €) et au seuil de 10 000 € au-delà duquel un compte bancaire dédié devient obligatoire (après deux années consécutives).
+**Jauges.** Le CA encaissé de l'année est comparé au seuil de franchise de TVA (37 500 € en services), au seuil majoré (41 250 €), au plafond du régime micro-entreprise (83 600 €), ou aux seuils des ventes si vous vendez des marchandises, et au seuil de 10 000 € au-delà duquel un compte bancaire dédié devient obligatoire (après deux années consécutives).
 
-**Taux et seuils.** Le bouton de réglages (en haut à droite) affiche les taux de l'année : cotisations BNC 25,6 %, formation 0,2 %, versement libératoire 2,2 % en 2026. Ils changent par loi de finances : en début d'année, FactuMac reprend les valeurs précédentes et les signale « à vérifier ». Contrôlez-les sur urssaf.fr, corrigez-les si besoin, puis cochez **Valeurs vérifiées**.
+**Taux et seuils.** Le bouton de réglages (en haut à droite) affiche les taux de l'année ; ceux du BIC n'apparaissent que si vous en avez besoin. Ils changent par loi de finances : en début d'année, FactuMac reprend les valeurs précédentes et les signale « à vérifier ». À l'ouverture, il cherche aussi un **fichier de taux publié avec les mises à jour**, vérifie sa signature et remplit les années encore à vérifier ; aucune donnée n'est envoyée. Dès que vous corrigez une valeur ou cochez **Valeurs vérifiées** vous-même, FactuMac ne la remplace plus.
 
 Les montants calculés sont des estimations : le montant qui fait foi est celui de votre espace URSSAF.
 
@@ -320,7 +337,8 @@ Time Machine les sauvegarde avec le reste de votre Mac. Conservez en plus les PD
 # Limites de cette version
 
 - **Facturation électronique :** les factures aux entreprises françaises passent par Super PDP (voir *Facture électronique*). L'e-reporting des ventes aux particuliers et aux clients étrangers n'est pas encore géré.
+- **Cas particuliers :** l'exonération de début d'activité (ACRE), les professions relevant de la Cipav et les meublés de tourisme ont d'autres taux, à saisir dans **Taux et seuils**.
 - **Passage à la TVA :** non géré. Si vous dépassez le seuil de franchise, l'application devra être mise à jour.
 - **Signature Apple :** l'application n'est pas notarisée (voir *Installation*).
 
-FactuMac applique les règles en vigueur en décembre 2026 pour une micro-entreprise BNC en franchise de TVA. Il ne remplace pas l'avis d'un expert-comptable.
+FactuMac applique les règles en vigueur en décembre 2026 pour une micro-entreprise en franchise de TVA. Il ne remplace pas l'avis d'un expert-comptable.

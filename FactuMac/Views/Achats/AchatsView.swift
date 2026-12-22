@@ -9,6 +9,8 @@ struct AchatsView: View {
     @Environment(Navigation.self) private var navigation
     @Query(sort: \Achat.date, order: .reverse) private var achats: [Achat]
 
+    @Query private var entreprises: [Entreprise]
+
     @State private var annee: Int? = Calendar.current.component(.year, from: Date())
     @State private var filtre: Filtre = .tous
     @State private var recherche = ""
@@ -144,6 +146,12 @@ struct AchatsView: View {
                 }
             }
             Divider()
+            if entreprises.first?.activite == .vente || entreprises.first?.activiteMixte == true {
+                Text("Le registre des achats est obligatoire pour la vente de marchandises : notez chaque achat avec sa facture.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 6)
+            }
             BarreTotaux(totaux: RegistreAchats.totaux(liste))
         }
         .searchable(text: $recherche, prompt: "Fournisseur, désignation, client…")
