@@ -1,7 +1,7 @@
 # FactuMac
 
 Logiciel de facturation macOS (Swift / SwiftUI / SwiftData) pour une micro-entreprise
-en prestations de services libérales (BNC), franchise en base de TVA.
+en BNC, en BIC (prestations ou vente) ou en activité mixte, franchise en base de TVA.
 
 ## Fonctionnalités prévues
 
@@ -34,6 +34,15 @@ en prestations de services libérales (BNC), franchise en base de TVA.
 - URSSAF : périodicité mensuelle (par défaut) ou trimestrielle, CA encaissé hors débours arrondi à l'euro,
   cotisations BNC, formation professionnelle, versement libératoire en option, échéance au dernier jour
   du mois suivant, suivi des déclarations faites. Taux et seuils stockés par année et modifiables.
+
+## Règles appliquées (version 1.3, BIC)
+
+- Trois catégories : vente (BIC), prestations BIC, prestations libérales (BNC). Activité principale sur l'entreprise,
+  catégorie par ligne en activité mixte, figée à l'émission. Une ligne émise sans catégorie est en BNC (avant la 1.3).
+- La recette de chaque encaissement est ventilée par catégorie au prorata de la facture, acomptes déduits.
+- Seuils en mixte : total face aux seuils des ventes, part des services face aux seuils des services.
+- Taux publiés à distance : `taux/taux.json`, signé et publié par `scripts/publier-taux.sh` ; une année vérifiée
+  ou modifiée par l'utilisateur n'est jamais remplacée.
 
 ## Prérequis
 
