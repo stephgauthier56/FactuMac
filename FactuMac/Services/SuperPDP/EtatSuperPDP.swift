@@ -16,7 +16,7 @@ struct ConfigurationSuperPDP: Codable, Equatable {
         return id.count > 10 ? "\(id.prefix(4))…\(id.suffix(4))" : id
     }
 
-    static func pour(_ base: BaseDonnees, coffre: any CoffreStripe) -> ConfigurationSuperPDP? {
+    static func pour(_ base: BaseDonnees, coffre: any CoffreCles) -> ConfigurationSuperPDP? {
         guard let texte = coffre.lire(base: base.id),
               let c = try? JSONDecoder().decode(ConfigurationSuperPDP.self, from: Data(texte.utf8)),
               c.bacASable == base.estDemo else { return nil }
@@ -35,7 +35,7 @@ final class EtatSuperPDP {
     private(set) var synchronisationEnCours = false
 
     @ObservationIgnored private(set) var service: any ServiceSuperPDP = ClientSuperPDP()
-    @ObservationIgnored private var coffre: any CoffreStripe = TrousseauStripe.superPDP
+    @ObservationIgnored private var coffre: any CoffreCles = Trousseau.superPDP
     @ObservationIgnored private var base: BaseDonnees?
     @ObservationIgnored private var preferences: UserDefaults = .standard
 
@@ -43,7 +43,7 @@ final class EtatSuperPDP {
 
     var estConfigure: Bool { configuration != nil }
 
-    func charger(base: BaseDonnees, coffre: any CoffreStripe, service: any ServiceSuperPDP, preferences: UserDefaults = .standard) {
+    func charger(base: BaseDonnees, coffre: any CoffreCles, service: any ServiceSuperPDP, preferences: UserDefaults = .standard) {
         self.base = base
         self.coffre = coffre
         self.service = service
@@ -102,7 +102,9 @@ final class EtatSuperPDP {
         client.adresseFacturation = adresse
     }
 
-    private var cleCurseurs: String { "superpdp.curseurs.\(base?.id.uuidString ?? "")" }
+    /// Préférence où est notée la dernière lecture de la plateforme, propre à chaque base.
+    static func cleCurseurs(_ base: UUID?) -> String { "superpdp.curseurs.\(base?.uuidString ?? "")" }
+    private var cleCurseurs: String { Self.cleCurseurs(base?.id) }
 
     private var curseurs: Transmission.Curseurs {
         get {
@@ -149,10 +151,5 @@ final class EtatSuperPDP {
 
 extension EnvironmentValues {
     /// Coffre des identifiants Super PDP injectable.
-    @Entry var coffreSuperPDP: any CoffreStripe = TrousseauStripe.superPDP
-}
-
-extension TrousseauStripe {
-    /// Identifiants Super PDP : rangés comme les clés Stripe, sous un autre service du trousseau.
-    static let superPDP = TrousseauStripe(service: "fr.factumac.superpdp", libelle: "FactuMac – Super PDP")
+    @Entry var coffreSuperPDP: any CoffreCles = Trousseau.superPDP
 }

@@ -139,3 +139,12 @@ extension Entreprise {
         return e
     }
 }
+
+extension Entreprise {
+    /// « Bonjour Camille », ou « Bonsoir Camille » à partir de 18 h.
+    func salutation(le date: Date = Date(), calendrier: Calendar = .current) -> String {
+        let debut = calendrier.component(.hour, from: date) >= 18 ? "Bonsoir" : "Bonjour"
+        guard let prenom = nom.split(separator: " ").first else { return debut }
+        return "\(debut) \(prenom)"
+    }
+}

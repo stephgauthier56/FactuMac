@@ -159,6 +159,55 @@ struct EmissionTests {
         #expect(avoir.referenceOrigine.hasPrefix("F-2026-0002"))
     }
 
+    @Test func unAcompteAnnuleParUnAvoirNEstPlusDeduit() throws {
+        let date = ISO8601DateFormatter().date(from: "2026-12-14T10:00:00Z")!
+        let devis = Devis(client: client)
+        contexte.insert(devis)
+        devis.pourcentageAcompte = 30
+        let l = devis.ajouterLigne(.prestation)
+        l.designation = "Site vitrine"
+        l.prixUnitaire = 1000
+        try Emission.finaliser(devis, entreprise: entreprise, contexte: contexte, le: date)
+        devis.statut = .accepte
+        let acompte = Conversion.acompte(depuis: devis, entreprise: entreprise, contexte: contexte)
+        try Emission.emettre(acompte, entreprise: entreprise, contexte: contexte, le: date)
+        let solde = Conversion.solde(depuis: devis, entreprise: entreprise, contexte: contexte)
+
+        // Avoir partiel de 100 € : il ne reste que 200 € d'acompte à déduire.
+        let partiel = Conversion.avoir(depuis: acompte, contexte: contexte)
+        partiel.lignesOrdonnees[0].prixUnitaire = 100
+        #expect(solde.totaux.netAPayer == 700)
+        try Emission.emettre(partiel, entreprise: entreprise, contexte: contexte, le: date)
+        #expect(solde.totaux.netAPayer == 800)
+        #expect(solde.ventilation.total == 800)
+
+        // Le reste de l'acompte est annulé : le solde redevient le prix total.
+        let reste = Conversion.avoir(depuis: acompte, contexte: contexte)
+        reste.lignesOrdonnees[0].prixUnitaire = 200
+        try Emission.emettre(reste, entreprise: entreprise, contexte: contexte, le: date)
+        #expect(devis.facturesAcompteEmises.isEmpty)
+        #expect(solde.acomptesDeduits.isEmpty)
+        #expect(solde.totaux.netAPayer == 1000)
+    }
+
+    @Test func unAvoirNeDepassePasLaFacture() throws {
+        let f = facture()
+        try Emission.emettre(f, entreprise: entreprise, contexte: contexte)
+        let premier = Conversion.avoir(depuis: f, contexte: contexte)
+        let second = Conversion.avoir(depuis: f, contexte: contexte)
+        #expect(Validation.problemes(facture: second, entreprise: entreprise).isEmpty)
+        try Emission.emettre(premier, entreprise: entreprise, contexte: contexte)
+        #expect(Validation.problemes(facture: second, entreprise: entreprise).contains { $0.contains("dépasse ce qui reste facturé") })
+
+        // Un remboursement se fait en plusieurs fois, sans dépasser l'avoir.
+        #expect(premier.resteARembourser == premier.totaux.netAPayer)
+        try Encaissement.enregistrer(1, sur: premier, le: Date(), mode: .virement, contexte: contexte)
+        #expect(premier.resteARembourser == premier.totaux.netAPayer - 1)
+        #expect(throws: Encaissement.Erreur.self) {
+            try Encaissement.enregistrer(premier.totaux.netAPayer, sur: premier, le: Date(), mode: .virement, contexte: contexte)
+        }
+    }
+
     @Test func lIndemniteDe40EurosSeulementPourUnPro() {
         let pro = ContenuDocument(facture: facture(), entreprise: entreprise)
         #expect(pro.mentions.contains { $0.contains("40 €") })

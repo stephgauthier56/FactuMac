@@ -9,7 +9,7 @@ struct SauvegardesTests {
     let preferences = UserDefaults(suiteName: "tests-\(UUID().uuidString)")!
 
     private func preparer() throws -> (GestionBases, Sauvegardes) {
-        let g = try GestionBases(dossier: racine.appending(path: "bases"), preferences: preferences)
+        let g = try GestionBases(dossier: racine.appending(path: "bases"), preferences: preferences, coffres: [])
         let s = Sauvegardes(bases: g, preferences: preferences, dossierInterne: racine.appending(path: "sauvegardes"))
         return (g, s)
     }

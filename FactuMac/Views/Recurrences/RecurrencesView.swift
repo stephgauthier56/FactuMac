@@ -103,11 +103,6 @@ struct EtatRecurrence: View {
     var body: some View {
         let (texte, couleur): (String, Color) = recurrence.estTerminee ? ("Terminée", .secondary)
             : recurrence.active ? ("Active", .green) : ("Suspendue", .orange)
-        Text(texte)
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(couleur.opacity(0.15), in: Capsule())
-            .foregroundStyle(couleur)
+        Pastille(texte: texte, couleur: couleur)
     }
 }

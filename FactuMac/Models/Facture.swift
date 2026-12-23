@@ -107,15 +107,15 @@ final class Facture {
         Calendar.current.date(byAdding: .day, value: delaiPaiementJours, to: dateEmission) ?? dateEmission
     }
 
-    /// Acomptes déduits : figés si la facture est émise, sinon ceux du devis à cet instant.
+    /// Acomptes déduits : figés si la facture est émise, sinon ceux du devis à cet instant, diminués de leurs avoirs.
     var acomptesDeduits: [AcompteDeduit] {
         guard type == .solde else { return [] }
         if let acomptesFiges, let liste = try? JSONDecoder().decode([AcompteDeduit].self, from: acomptesFiges) {
             return liste
         }
         return (devis?.facturesAcompteEmises ?? []).map {
-            AcompteDeduit(numero: $0.numero ?? "", date: $0.dateEmission, montant: $0.totaux.netAPayer,
-                          ventilation: $0.ventilation)
+            AcompteDeduit(numero: $0.numero ?? "", date: $0.dateEmission, montant: $0.netApresAvoirs,
+                          ventilation: $0.avoirs.filter(\.estEmise).reduce($0.ventilation) { $0 - $1.ventilation })
         }
     }
 

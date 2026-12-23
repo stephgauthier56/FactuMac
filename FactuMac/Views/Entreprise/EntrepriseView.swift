@@ -187,11 +187,7 @@ private struct EntrepriseFormulaire: View {
                 erreurLogo = error.localizedDescription
             }
         }
-        .alert("Logo non importé", isPresented: Binding(get: { erreurLogo != nil }, set: { if !$0 { erreurLogo = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreurLogo ?? "")
-        }
+        .alerteErreur("Logo non importé", message: $erreurLogo)
     }
 
     private func importerLogo(_ donnees: Data) {

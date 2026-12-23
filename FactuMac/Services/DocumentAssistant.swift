@@ -4,6 +4,9 @@ import SwiftData
 /// Préférence : mode débutant (parcours pas à pas, accueil simplifié). Activé par défaut.
 enum Preferences {
     static let modeDebutant = "modeDebutant"
+
+    /// Valeur hors des vues ; les vues la lisent avec `@AppStorage`.
+    static var estDebutant: Bool { UserDefaults.standard.object(forKey: modeDebutant) as? Bool ?? true }
 }
 
 /// Document en cours de création dans le parcours pas à pas : une facture ou un devis brouillon.

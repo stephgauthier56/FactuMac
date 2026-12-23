@@ -66,7 +66,7 @@ struct AccueilView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let e = entreprises.first, !e.nom.isEmpty {
-                    Text(salutation(e))
+                    Text(e.salutation())
                         .font(.title2.weight(.semibold))
                 }
 
@@ -98,12 +98,6 @@ struct AccueilView: View {
         }
     }
 
-    private func salutation(_ e: Entreprise) -> String {
-        let heure = Calendar.current.component(.hour, from: Date())
-        let prenom = e.nom.split(separator: " ").first.map(String.init) ?? e.nom
-        return (heure >= 18 ? "Bonsoir " : "Bonjour ") + prenom
-    }
-
     // MARK: Cartes du haut
 
     private func carteMois(_ t: TableauDeBord) -> some View {
@@ -126,8 +120,8 @@ struct AccueilView: View {
             Valeur(Montant.texte(t.recettesAnnee))
             if let p {
                 ForEach(GroupeSeuils.groupes(t.ventilationAnnee, parametres: p, activite: entreprises.first?.activite ?? .liberal)) { g in
-                    JaugeSeuil(titre: "Franchise de TVA" + g.portee.suffixe, valeur: g.chiffreAffaires, seuil: g.franchiseTVA)
-                    JaugeSeuil(titre: "Plafond micro" + g.portee.suffixe, valeur: g.chiffreAffaires, seuil: g.plafondMicro)
+                    Jauge(titre: "Franchise de TVA" + g.portee.suffixe, valeur: g.chiffreAffaires, seuil: g.franchiseTVA).controlSize(.small)
+                    Jauge(titre: "Plafond micro" + g.portee.suffixe, valeur: g.chiffreAffaires, seuil: g.plafondMicro).controlSize(.small)
                 }
             }
         }
@@ -290,32 +284,6 @@ private struct Valeur: View {
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-    }
-}
-
-private struct JaugeSeuil: View {
-    let titre: String
-    let valeur: Decimal
-    let seuil: Decimal
-
-    private var ratio: Double {
-        guard seuil > 0 else { return 0 }
-        return min(1, NSDecimalNumber(decimal: valeur / seuil).doubleValue)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(titre)
-                Spacer()
-                Text("\(Int(ratio * 100)) % de \(Montant.texte(seuil))").monospacedDigit()
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            ProgressView(value: ratio)
-                .controlSize(.small)
-                .tint(ratio >= 1 ? .red : ratio >= 0.85 ? .orange : .accentColor)
-        }
     }
 }
 

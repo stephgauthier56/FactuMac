@@ -170,7 +170,7 @@ private struct LigneLigne: View {
                     }
                     TextField("Unité", text: $ligne.unite, prompt: Text("unité"))
                         .labelsHidden()
-                    .multilineTextAlignment(.leading)
+                        .multilineTextAlignment(.leading)
                         .frame(width: 70)
                     champ("Prix HT") {
                         TextField("Prix", value: $ligne.prixUnitaire, format: Montant.style)

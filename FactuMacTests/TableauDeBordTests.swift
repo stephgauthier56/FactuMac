@@ -67,9 +67,15 @@ struct TableauDeBordTests {
 
     // MARK: Seuils
 
+    private func seuils(pourcentage: Decimal) -> ParametresFiscaux {
+        let p = ParametresFiscaux(annee: 2026)
+        p.pourcentageAlerteSeuil = pourcentage
+        return p
+    }
+
     private func alertes(_ ca: Decimal, le date: String) -> [AlerteSeuil] {
         TableauDeBord(jour: jour(date), paiements: [paiement(ca, le: "2026-01-15")], factures: [], devis: [])
-            .alertesSeuils(franchiseTVA: 37_500, majoreTVA: 41_250, plafondMicro: 83_600, pourcentage: 80)
+            .alertesSeuils(seuils(pourcentage: 80))
     }
 
     @Test func aucuneAlerteSousLesSeuils() {
@@ -109,6 +115,6 @@ struct TableauDeBordTests {
 
     @Test func pourcentageParametrable() {
         let t = TableauDeBord(jour: jour("2026-12-15"), paiements: [paiement(31_000, le: "2026-01-15")], factures: [], devis: [])
-        #expect(t.alertesSeuils(franchiseTVA: 37_500, majoreTVA: 41_250, plafondMicro: 83_600, pourcentage: 90).isEmpty)
+        #expect(t.alertesSeuils(seuils(pourcentage: 90)).isEmpty)
     }
 }

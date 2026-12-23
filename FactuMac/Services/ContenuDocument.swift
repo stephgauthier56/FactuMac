@@ -42,6 +42,11 @@ struct ContenuDocument {
         d.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().locale(Locale(identifier: "fr_FR")))
     }
 
+    /// « 3 janvier 2027 », en français quelle que soit la langue du Mac (e-mails aux clients).
+    static func dateLongue(_ d: Date) -> String {
+        d.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_FR")))
+    }
+
     private static func quantite(_ q: Decimal) -> String {
         q.formatted(.number.locale(Locale(identifier: "fr_FR")))
     }

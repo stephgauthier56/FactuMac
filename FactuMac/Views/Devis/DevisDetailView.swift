@@ -20,7 +20,7 @@ private struct DevisEditeur: View {
     @Environment(\.modelContext) private var contexte
 
     @State private var apercu: Data?
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
 
     var body: some View {
         Form {
@@ -74,7 +74,7 @@ private struct DevisEditeur: View {
                     do {
                         try Emission.finaliser(devis, entreprise: .courante(contexte), contexte: contexte)
                     } catch {
-                        erreur = AlerteErreur(message: error.localizedDescription)
+                        erreur = error.localizedDescription
                     }
                 } label: {
                     Label("Finaliser", systemImage: "checkmark.seal")
@@ -85,11 +85,7 @@ private struct DevisEditeur: View {
         .sheet(item: Binding(get: { apercu.map { DonneesApercu(donnees: $0) } }, set: { apercu = $0?.donnees })) {
             FeuilleApercu(donnees: $0.donnees, nomFichier: ContenuDocument(devis: devis, entreprise: .courante(contexte)).nomFichier)
         }
-        .alert("Impossible de finaliser", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur?.message ?? "")
-        }
+        .alerteErreur("Impossible de finaliser", message: $erreur)
     }
 }
 
@@ -106,7 +102,7 @@ private struct DevisFige: View {
     @Environment(Navigation.self) private var navigation
 
     @State private var export = false
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
 
     private var entreprise: Entreprise { .courante(contexte) }
     private var factures: [Facture] { devis.factures.sorted { $0.dateCreation < $1.dateCreation } }
@@ -184,7 +180,7 @@ private struct DevisFige: View {
                 Section {
                     Button("Envoyer par e-mail…") {
                         do { try EnvoiCourriel.envoyer(devis: devis, entreprise: entreprise) }
-                        catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                        catch { erreur = error.localizedDescription }
                     }
                     .disabled(devis.pdf == nil)
                     .help("Ouvre Mail avec le PDF en pièce jointe")
@@ -208,11 +204,7 @@ private struct DevisFige: View {
         .navigationTitle("Devis \(devis.numero ?? "")")
         .fileExporter(isPresented: $export, document: FichierPDF(donnees: devis.pdf ?? Data()), contentType: .pdf,
                       defaultFilename: ContenuDocument(devis: devis, entreprise: entreprise).nomFichier) { _ in }
-        .alert("Envoi impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur?.message ?? "")
-        }
+        .alerteErreur("Envoi impossible", message: $erreur)
     }
 }
 

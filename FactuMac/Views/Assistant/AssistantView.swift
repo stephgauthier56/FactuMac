@@ -15,7 +15,7 @@ struct AssistantView: View {
     @State private var etape = 1
     @State private var validationEnCours = false
     @State private var apercu: Data?
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
     @State private var export = false
     @State private var editionClient: Client?
 
@@ -56,11 +56,7 @@ struct AssistantView: View {
         .sheet(item: $editionClient) { ClientFormView(client: $0) }
         .fileExporter(isPresented: $export, document: FichierPDF(donnees: document.pdf ?? Data()), contentType: .pdf,
                       defaultFilename: document.contenu(entreprise).nomFichier) { _ in }
-        .alert("Petit souci", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur?.message ?? "")
-        }
+        .alerteErreur("Petit souci", message: $erreur)
     }
 
     // MARK: En-tête et pied
@@ -167,7 +163,7 @@ struct AssistantView: View {
             EtapeTerminee(document: document,
                           envoyer: {
                               do { try document.envoyerParCourriel(entreprise) }
-                              catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                              catch { erreur = error.localizedDescription }
                           },
                           enregistrer: { export = true },
                           accueil: {
@@ -201,7 +197,7 @@ struct AssistantView: View {
                     try await document.valider(entreprise, contexte: contexte, stripe: stripe, superpdp: superpdp)
                     withAnimation { etape = 5 }
                 } catch {
-                    erreur = AlerteErreur(message: error.localizedDescription)
+                    erreur = error.localizedDescription
                 }
             }
         default:
@@ -211,7 +207,7 @@ struct AssistantView: View {
 
     private func enregistrer() {
         guard contexte.hasChanges else { return }
-        do { try contexte.save() } catch { erreur = AlerteErreur(message: error.localizedDescription) }
+        do { try contexte.save() } catch { erreur = error.localizedDescription }
     }
 
     private func quitter() {

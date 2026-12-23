@@ -46,11 +46,7 @@ struct SauvegardeSection: View {
         } footer: {
             Text("Toutes les bases sauf celles de démonstration, avec leurs PDF archivés. Restaurer crée une nouvelle base sans rien effacer.")
         }
-        .alert("Sauvegarde", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(message ?? "")
-        }
+        .alerteErreur("Sauvegarde", message: $message)
     }
 
     private var nomDossier: String {

@@ -124,11 +124,7 @@ struct AchatFormView: View {
         .fileImporter(isPresented: $choixFichier, allowedContentTypes: Justificatif.types) { resultat in
             if case .success(let url) = resultat { importer(url) }
         }
-        .alert("Fichier illisible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur ?? "")
-        }
+        .alerteErreur("Fichier illisible", message: $erreur)
     }
 
     @ViewBuilder private var zoneJustificatif: some View {

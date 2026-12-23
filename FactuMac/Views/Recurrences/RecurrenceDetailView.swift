@@ -8,7 +8,7 @@ struct RecurrenceDetailView: View {
     @Environment(Navigation.self) private var navigation
     @Environment(EtatStripe.self) private var stripe: EtatStripe?
 
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
     @State private var message: String?
 
     private var fin: Binding<Bool> {
@@ -120,11 +120,7 @@ struct RecurrenceDetailView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Facture récurrente")
-        .alert("Pas encore prête", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur?.message ?? "")
-        }
+        .alerteErreur("Pas encore prête", message: $erreur)
     }
 
     private func basculer() {
@@ -135,7 +131,7 @@ struct RecurrenceDetailView: View {
         }
         let problemes = Recurrences.problemes(recurrence)
         guard problemes.isEmpty else {
-            erreur = AlerteErreur(message: "• " + problemes.joined(separator: "\n• "))
+            erreur = "• " + problemes.joined(separator: "\n• ")
             return
         }
         Recurrences.reprendre(recurrence)
@@ -146,7 +142,7 @@ struct RecurrenceDetailView: View {
                 ? "Prochain brouillon le \(recurrence.prochaineDate.formatted(date: .long, time: .omitted))."
                 : "Le brouillon d'aujourd'hui est prêt, dans Factures."
         } catch {
-            erreur = AlerteErreur(message: error.localizedDescription)
+            erreur = error.localizedDescription
         }
     }
 }

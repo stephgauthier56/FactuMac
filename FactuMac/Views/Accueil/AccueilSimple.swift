@@ -13,7 +13,7 @@ struct AccueilSimple: View {
 
     @State private var rang = 0
     @State private var paiement = false
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
 
     private var taches: [Tache] {
         tableau.taches(periodicite: entreprise?.periodiciteURSSAF ?? .mensuelle,
@@ -26,7 +26,7 @@ struct AccueilSimple: View {
         ScrollView {
             VStack(spacing: 32) {
                 VStack(spacing: 8) {
-                    Text(salutation).font(.system(size: 32, weight: .bold))
+                    Text(entreprise?.salutation() ?? "Bonjour").font(.system(size: 32, weight: .bold))
                     Text("Que veux-tu faire ?").font(.title2).foregroundStyle(.secondary)
                 }
                 .padding(.top, 8)
@@ -73,18 +73,7 @@ struct AccueilSimple: View {
             .frame(maxWidth: .infinity)
         }
         .sheet(isPresented: $paiement) { ChoixEncaissementView() }
-        .alert("Petit souci", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur?.message ?? "")
-        }
-    }
-
-    private var salutation: String {
-        let heure = Calendar.current.component(.hour, from: Date())
-        let debut = heure >= 18 ? "Bonsoir" : "Bonjour"
-        guard let nom = entreprise?.nom, let prenom = nom.split(separator: " ").first else { return debut }
-        return "\(debut) \(prenom)"
+        .alerteErreur("Petit souci", message: $erreur)
     }
 
     // MARK: La tâche du jour
@@ -180,7 +169,7 @@ struct AccueilSimple: View {
         switch tache {
         case .relance(let f):
             do { try EnvoiCourriel.relancer(facture: f, entreprise: .courante(contexte)) }
-            catch { erreur = AlerteErreur(message: error.localizedDescription) }
+            catch { erreur = error.localizedDescription }
         case .urssaf:
             navigation.rubrique = .urssaf
         case .devisExpire(let d):

@@ -112,8 +112,8 @@ private struct LigneEntreprise: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 Text(entreprise.nom).bold()
-                if entreprise.estSiege { Badge(texte: "Siège", couleur: .blue) }
-                if !entreprise.estActive { Badge(texte: "Fermé", couleur: .red) }
+                if entreprise.estSiege { Pastille(texte: "Siège", couleur: .blue, petite: true) }
+                if !entreprise.estActive { Pastille(texte: "Fermé", couleur: .red, petite: true) }
             }
             Text("SIRET \(IdentifiantsEntreprise.formaterSIRET(entreprise.siret))")
                 .font(.caption)
@@ -125,20 +125,6 @@ private struct LigneEntreprise: View {
                 .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
-    }
-}
-
-private struct Badge: View {
-    let texte: String
-    let couleur: Color
-
-    var body: some View {
-        Text(texte)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 1)
-            .background(couleur.opacity(0.15), in: Capsule())
-            .foregroundStyle(couleur)
     }
 }
 

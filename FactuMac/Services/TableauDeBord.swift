@@ -104,10 +104,10 @@ struct TableauDeBord {
         guard let depart = debutActivite ?? paiements.map(\.date).min() else {
             return PeriodeURSSAF.periodes(annee: annee, periodicite: periodicite, calendrier: calendrier).first { $0.contient(jour) }
         }
-        let debut: Date? = calendrier.startOfDay(for: depart)
+        let debut = calendrier.startOfDay(for: depart)
         let periodes = [annee - 1, annee]
             .flatMap { PeriodeURSSAF.periodes(annee: $0, periodicite: periodicite, calendrier: calendrier) }
-            .filter { debut == nil || $0.fin > debut! }
+            .filter { $0.fin > debut }
         if let enAttente = periodes.first(where: { $0.fin <= jour && !declarees.contains($0.cle) }) {
             return enAttente
         }
@@ -120,9 +120,7 @@ struct TableauDeBord {
 
     // MARK: Seuils (franchise de TVA, plafond micro)
 
-    /// Recettes de l'année projetées au 31 décembre au rythme actuel ; nil en début d'année, trop tôt pour être fiable.
-    var projectionAnnee: Decimal? { projection(recettesAnnee) }
-
+    /// Recettes projetées au 31 décembre au rythme actuel ; `nil` en début d'année, trop tôt pour être fiable.
     private func projection(_ recettes: Decimal) -> Decimal? {
         let ecoules = (calendrier.dateComponents([.day], from: debutAnnee, to: calendrier.startOfDay(for: jour)).day ?? 0) + 1
         let total = calendrier.range(of: .day, in: .year, for: jour)?.count ?? 365
@@ -134,11 +132,6 @@ struct TableauDeBord {
 
     /// Alertes à afficher sur l'accueil, de la plus grave à la moins grave.
     /// Une seule alerte par sujet : la TVA (franchise ou seuil majoré) et le plafond micro.
-    func alertesSeuils(franchiseTVA: Decimal, majoreTVA: Decimal, plafondMicro: Decimal, pourcentage: Decimal) -> [AlerteSeuil] {
-        alertesSeuils([GroupeSeuils(portee: .ensemble, chiffreAffaires: recettesAnnee, franchiseTVA: franchiseTVA,
-                                    majoreTVA: majoreTVA, plafondMicro: plafondMicro)], pourcentage: pourcentage)
-    }
-
     /// En activité mixte, chaque sujet a deux seuils (total et part des services) : on montre le plus préoccupant.
     func alertesSeuils(_ groupes: [GroupeSeuils], pourcentage: Decimal) -> [AlerteSeuil] {
         let toutes = groupes.flatMap { alertes($0, pourcentage: pourcentage) }

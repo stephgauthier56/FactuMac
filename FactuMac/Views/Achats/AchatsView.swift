@@ -198,11 +198,7 @@ struct AchatsView: View {
         } message: {
             Text("Le justificatif enregistré est supprimé avec l'achat. Les factures qui l'ont refacturé gardent leurs lignes.")
         }
-        .alert("Impossible d'ouvrir le justificatif", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur ?? "")
-        }
+        .alerteErreur("Impossible d'ouvrir le justificatif", message: $erreur)
     }
 
     /// Même client pour tous, et rien de déjà refacturé ni d'interne.
@@ -299,7 +295,7 @@ enum Justificatif {
     static func ouvrir(_ data: Data, nom: String) throws {
         let dossier = FileManager.default.temporaryDirectory.appending(path: "Justificatifs", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
-        let url = dossier.appending(path: nom.replacingOccurrences(of: "/", with: "-"))
+        let url = dossier.appending(path: nom.nomFichierSur)
         try data.write(to: url, options: .atomic)
         NSWorkspace.shared.open(url)
     }

@@ -23,7 +23,7 @@ private struct FactureEditeur: View {
     @Environment(EtatSuperPDP.self) private var superpdp: EtatSuperPDP?
 
     @State private var apercu: Data?
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
     @State private var confirmation = false
     @State private var emissionEnCours = false
 
@@ -116,7 +116,7 @@ private struct FactureEditeur: View {
                 }
                 Button {
                     let p = Validation.problemes(facture: facture, entreprise: .courante(contexte))
-                    if p.isEmpty { confirmation = true } else { erreur = AlerteErreur(message: ErreurEmission.incomplet(p).localizedDescription) }
+                    if p.isEmpty { confirmation = true } else { erreur = ErreurEmission.incomplet(p).localizedDescription }
                 } label: {
                     Label("Émettre", systemImage: "checkmark.seal")
                 }
@@ -131,11 +131,7 @@ private struct FactureEditeur: View {
         .sheet(item: Binding(get: { apercu.map { DonneesApercu(donnees: $0) } }, set: { apercu = $0?.donnees })) {
             FeuilleApercu(donnees: $0.donnees, nomFichier: ContenuDocument(facture: facture, entreprise: .courante(contexte)).nomFichier)
         }
-        .alert("Impossible d'émettre", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur?.message ?? "")
-        }
+        .alerteErreur("Impossible d'émettre", message: $erreur)
     }
 }
 
@@ -148,7 +144,7 @@ extension FactureEditeur {
             do {
                 try await EmissionFacture.emettre(facture, contexte: contexte, stripe: stripe, superpdp: superpdp)
             } catch {
-                erreur = AlerteErreur(message: error.localizedDescription)
+                erreur = error.localizedDescription
             }
         }
     }
@@ -165,7 +161,7 @@ private struct FactureEmise: View {
     @State private var export = false
     @State private var saisie = false
     @State private var aAnnuler: Paiement?
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
 
     var body: some View {
         HSplitView {
@@ -201,7 +197,7 @@ private struct FactureEmise: View {
                         } else if facture.pdf != nil {
                             Button("Ajouter les données Factur-X") {
                                 do { try ConversionFacturX.convertir(facture, entreprise: .courante(contexte), contexte: contexte) }
-                                catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                                catch { erreur = error.localizedDescription }
                             }
                             .help("Joint le fichier factur-x.xml au PDF archivé, sans changer son contenu visible")
                         }
@@ -225,7 +221,7 @@ private struct FactureEmise: View {
                                 }
                             }
                     }
-                    if facture.type == .avoir || facture.resteDu > 0 {
+                    if facture.resteDu > 0 || facture.resteARembourser > 0 {
                         Button(facture.type == .avoir ? "Enregistrer un remboursement…" : "Enregistrer un paiement…") { saisie = true }
                     }
                 } header: {
@@ -258,7 +254,7 @@ private struct FactureEmise: View {
                 Section {
                     Button("Envoyer par e-mail…") {
                         do { try EnvoiCourriel.envoyer(facture: facture, entreprise: .courante(contexte)) }
-                        catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                        catch { erreur = error.localizedDescription }
                     }
                     .disabled(facture.pdf == nil)
                     .help("Ouvre Mail avec le PDF en pièce jointe")
@@ -286,18 +282,14 @@ private struct FactureEmise: View {
         .fileExporter(isPresented: $export, document: FichierPDF(donnees: facture.pdf ?? Data()), contentType: .pdf,
                       defaultFilename: ContenuDocument(facture: facture, entreprise: .courante(contexte)).nomFichier) { _ in }
         .sheet(isPresented: $saisie) { SaisiePaiementView(facture: facture) }
-        .alert("Action impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur?.message ?? "")
-        }
+        .alerteErreur("Action impossible", message: $erreur)
         .confirmationDialog("Annuler cet encaissement ?", isPresented: Binding(
             get: { aAnnuler != nil }, set: { if !$0 { aAnnuler = nil } }
         ), titleVisibility: .visible) {
             Button("Ajouter l'écriture d'annulation", role: .destructive) {
                 if let p = aAnnuler {
                     do { try Encaissement.annuler(p, contexte: contexte) }
-                    catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                    catch { erreur = error.localizedDescription }
                 }
                 aAnnuler = nil
             }
@@ -311,7 +303,7 @@ private struct FactureEmise: View {
 
 private struct SectionRelances: View {
     let facture: Facture
-    @Binding var erreur: AlerteErreur?
+    @Binding var erreur: String?
     @Environment(\.modelContext) private var contexte
     @Query private var entreprises: [Entreprise]
 
@@ -325,7 +317,7 @@ private struct SectionRelances: View {
                 LabeledContent("Prochaine relance", value: prochaine <= Date() ? "À faire" : prochaine.formatted(date: .long, time: .omitted))
                 Button("Relancer par e-mail…") {
                     do { try EnvoiCourriel.relancer(facture: facture, entreprise: .courante(contexte)) }
-                    catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                    catch { erreur = error.localizedDescription }
                 }
                 .disabled(facture.pdf == nil)
                 Button("Noter une relance faite autrement") { noter(relances + [Date()]) }
@@ -344,7 +336,7 @@ private struct SectionRelances: View {
 
     private func noter(_ dates: [Date]) {
         facture.relances = dates
-        do { try contexte.save() } catch { erreur = AlerteErreur(message: error.localizedDescription) }
+        do { try contexte.save() } catch { erreur = error.localizedDescription }
     }
 }
 
@@ -411,7 +403,7 @@ private struct SectionTransmission: View {
 
 private struct SectionPaiementCarte: View {
     let facture: Facture
-    @Binding var erreur: AlerteErreur?
+    @Binding var erreur: String?
     @Environment(\.modelContext) private var contexte
     @Environment(EtatStripe.self) private var stripe: EtatStripe?
     @State private var enCours = false
@@ -488,7 +480,7 @@ private struct SectionPaiementCarte: View {
         enCours = true
         Task {
             defer { enCours = false }
-            do { try await action() } catch { erreur = AlerteErreur(message: error.localizedDescription) }
+            do { try await action() } catch { erreur = error.localizedDescription }
         }
     }
 }

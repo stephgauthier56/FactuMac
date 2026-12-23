@@ -7,7 +7,10 @@ struct FicheSauvegarde: Codable, Hashable {
     var baseID: UUID
     var nomBase: String
     var date: Date
+    /// Version de l'app qui a écrit la sauvegarde.
     var version: String
+    /// Copie faite avant la conversion de la base par une nouvelle version.
+    var avantMiseAJour: Bool?
 }
 
 /// Une sauvegarde trouvée sur le disque.
@@ -103,11 +106,6 @@ final class Sauvegardes {
         derniereErreur = nil
     }
 
-    func revenirAuDossierInterne() {
-        preferences.removeObject(forKey: Cles.signet)
-        dossierChoisi = nil
-    }
-
     private func resoudreSignet() -> URL? {
         guard let data = preferences.data(forKey: Cles.signet) else { return nil }
         var perime = false
@@ -198,27 +196,34 @@ final class Sauvegardes {
     }()
 
     private func sauvegarder(_ base: BaseDonnees, vers dest: URL, date: Date) throws -> URL {
+        try Self.ecrire(base, fichier: bases.emplacement(base), pieces: bases.dossierPieces(base), vers: dest, date: date)
+    }
+
+    /// Écrit la sauvegarde d'une base dans `dest`. `avantMiseAJour` : copie faite avant de convertir la base
+    /// au format d'une nouvelle version ; elle n'est jamais effacée par la rotation.
+    static func ecrire(_ base: BaseDonnees, fichier: URL, pieces: URL, vers dest: URL, date: Date,
+                       avantMiseAJour: Bool = false) throws -> URL {
         let fm = FileManager.default
-        let nomSur = base.nom.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        var dossier = dest.appending(path: "FactuMac \(nomSur) \(Self.formatDate.string(from: date))", directoryHint: .isDirectory)
+        let nom = "FactuMac \(base.nom.nomFichierSur) \(avantMiseAJour ? "avant mise à jour " : "")\(formatDate.string(from: date))"
+        var dossier = dest.appending(path: nom, directoryHint: .isDirectory)
         var n = 2
         while fm.fileExists(atPath: dossier.path) {
-            dossier = dest.appending(path: "FactuMac \(nomSur) \(Self.formatDate.string(from: date)) (\(n))", directoryHint: .isDirectory)
+            dossier = dest.appending(path: "\(nom) (\(n))", directoryHint: .isDirectory)
             n += 1
         }
 
-        // Copie cohérente dans un dossier temporaire, puis déplacement : jamais de sauvegarde à moitié écrite.
+        // Copie cohérente dans un dossier temporaire, puis recopie d'un bloc : jamais de sauvegarde à moitié écrite.
         let tmp = fm.temporaryDirectory.appending(path: "FactuMac-sauvegarde-\(UUID().uuidString)", directoryHint: .isDirectory)
         try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: tmp) }
 
-        try Self.copierBase(bases.emplacement(base), vers: tmp.appending(path: Self.nomFichierBase))
-        let pieces = bases.dossierPieces(base)
+        try copierBase(fichier, vers: tmp.appending(path: nomFichierBase))
         if fm.fileExists(atPath: pieces.path) {
-            try fm.copyItem(at: pieces, to: tmp.appending(path: Self.nomPieces))
+            try fm.copyItem(at: pieces, to: tmp.appending(path: nomPieces))
         }
-        let fiche = FicheSauvegarde(baseID: base.id, nomBase: base.nom, date: date, version: Bundle.main.versionLisible)
-        try Self.encodeur.encode(fiche).write(to: tmp.appending(path: Self.nomFiche))
+        let fiche = FicheSauvegarde(baseID: base.id, nomBase: base.nom, date: date, version: Bundle.main.versionLisible,
+                                    avantMiseAJour: avantMiseAJour ? true : nil)
+        try encodeur.encode(fiche).write(to: tmp.appending(path: nomFiche))
 
         try fm.copyItem(at: tmp, to: dossier)
         return dossier
@@ -245,7 +250,7 @@ final class Sauvegardes {
 
     /// Garde les `conserver` sauvegardes les plus récentes de la base, efface les autres.
     private func nettoyer(_ base: BaseDonnees, dans dest: URL) throws {
-        let liste = Self.lister(dans: dest).filter { $0.fiche.baseID == base.id }
+        let liste = Self.lister(dans: dest).filter { $0.fiche.baseID == base.id && $0.fiche.avantMiseAJour != true }
         for ancienne in liste.dropFirst(conserver) {
             try? FileManager.default.removeItem(at: ancienne.dossier)
         }
@@ -261,11 +266,6 @@ final class Sauvegardes {
             return SauvegardeTrouvee(dossier: url, fiche: fiche)
         }
         .sorted { $0.fiche.date > $1.fiche.date }
-    }
-
-    /// Sauvegardes du dossier de destination actuel.
-    func sauvegardesDisponibles() -> [SauvegardeTrouvee] {
-        (try? avecDestination { Self.lister(dans: $0) })?.valeur ?? Self.lister(dans: dossierInterne)
     }
 
     nonisolated static func lireFiche(_ dossier: URL) -> FicheSauvegarde? {

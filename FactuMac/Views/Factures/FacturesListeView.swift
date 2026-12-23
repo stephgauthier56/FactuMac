@@ -19,7 +19,7 @@ struct FacturesListeView: View {
     @State private var aSupprimer: [Facture] = []
     @State private var saisie: Facture?
     @State private var aEmettre: Facture?
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
 
     private var filtrees: [Facture] {
         let t = recherche.trimmingCharacters(in: .whitespaces)
@@ -113,7 +113,7 @@ struct FacturesListeView: View {
                     if f.estEmise && f.pdf != nil {
                         Button("Envoyer par e-mail…") {
                             do { try EnvoiCourriel.envoyer(facture: f, entreprise: .courante(contexte)) }
-                            catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                            catch { erreur = error.localizedDescription }
                         }
                     }
                     Button("Dupliquer") { navigation.factureOuverte = Conversion.dupliquer(f, contexte: contexte) }
@@ -145,7 +145,11 @@ struct FacturesListeView: View {
                         Button("Nouvelle facture", action: nouvelle)
                     }
                 } else if liste.isEmpty {
-                    ContentUnavailableView.search(text: recherche)
+                    if recherche.isEmpty {
+                        ContentUnavailableView("Aucune facture dans ce filtre", systemImage: "line.3.horizontal.decrease.circle")
+                    } else {
+                        ContentUnavailableView.search(text: recherche)
+                    }
                 }
             }
             .searchable(text: $recherche, prompt: "Numéro, client, objet…")
@@ -184,7 +188,7 @@ struct FacturesListeView: View {
                     if let f = aEmettre {
                         Task {
                             do { try await EmissionFacture.emettre(f, contexte: contexte, stripe: stripe, superpdp: superpdp) }
-                            catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                            catch { erreur = error.localizedDescription }
                         }
                     }
                     aEmettre = nil
@@ -192,11 +196,7 @@ struct FacturesListeView: View {
             } message: {
                 Text("Un numéro définitif lui sera attribué. Elle ne pourra plus être modifiée ni supprimée : une erreur se corrigera par un avoir.")
             }
-            .alert("Action impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-                Button("OK") {}
-            } message: {
-                Text(erreur?.message ?? "")
-            }
+            .alerteErreur("Action impossible", message: $erreur)
         }
     }
 
@@ -206,7 +206,7 @@ struct FacturesListeView: View {
     }
 
     private func nouvelle() {
-        if UserDefaults.standard.object(forKey: Preferences.modeDebutant) as? Bool ?? true {
+        if Preferences.estDebutant {
             navigation.nouvelleFactureGuidee(contexte: contexte)
         } else {
             navigation.factureOuverte = Creation.facture(contexte: contexte)
@@ -216,6 +216,6 @@ struct FacturesListeView: View {
     /// Vérifie que la facture est complète avant de demander confirmation.
     private func demanderEmission(_ f: Facture) {
         let p = Validation.problemes(facture: f, entreprise: .courante(contexte))
-        if p.isEmpty { aEmettre = f } else { erreur = AlerteErreur(message: ErreurEmission.incomplet(p).localizedDescription) }
+        if p.isEmpty { aEmettre = f } else { erreur = ErreurEmission.incomplet(p).localizedDescription }
     }
 }

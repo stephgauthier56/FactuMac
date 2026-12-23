@@ -277,11 +277,7 @@ struct ContentView: View {
                 await superpdp.synchroniser(contexte: contexte, forcer: false)
             }
         }
-        .alert("Factures récurrentes", isPresented: Binding(get: { erreurRecurrences != nil }, set: { if !$0 { erreurRecurrences = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreurRecurrences ?? "")
-        }
+        .alerteErreur("Factures récurrentes", message: $erreurRecurrences)
         .alert("Paiements par carte", isPresented: Binding(
             get: { !stripe.avertissements.isEmpty }, set: { if !$0 { stripe.avertissements = [] } }
         )) {

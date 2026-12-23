@@ -22,7 +22,7 @@ enum EnvoiCourriel {
                     destinataire: devis.client?.email ?? "",
                     sujet: "Devis \(numero)\(objet)",
                     corps: corps(contact: devis.client?.nomContact ?? "",
-                                 phrase: "Veuillez trouver ci-joint le devis \(numero), valable jusqu'au \(devis.dateFinValidite.formatted(date: .long, time: .omitted)).",
+                                 phrase: "Veuillez trouver ci-joint le devis \(numero), valable jusqu'au \(ContenuDocument.dateLongue(devis.dateFinValidite)).",
                                  entreprise: entreprise))
     }
 
@@ -35,7 +35,7 @@ enum EnvoiCourriel {
             phrase += ", d'un montant de \(Montant.texte(facture.totaux.netAPayer)), payable "
             phrase += facture.delaiPaiementJours == 0
                 ? "à réception."
-                : "au plus tard le \(facture.dateEcheance.formatted(date: .long, time: .omitted))."
+                : "au plus tard le \(ContenuDocument.dateLongue(facture.dateEcheance))."
         } else {
             phrase += "."
         }
@@ -51,8 +51,8 @@ enum EnvoiCourriel {
     /// la relance est notée sur la facture une fois l'e-mail ouvert dans Mail.
     static func relancer(facture: Facture, entreprise: Entreprise) throws {
         let numero = facture.numero ?? ""
-        let date = facture.dateEmission.formatted(date: .long, time: .omitted)
-        let echeance = facture.dateEcheance.formatted(date: .long, time: .omitted)
+        let date = ContenuDocument.dateLongue(facture.dateEmission)
+        let echeance = ContenuDocument.dateLongue(facture.dateEcheance)
         var phrase = "Sauf erreur de ma part, la facture \(numero) du \(date), arrivée à échéance le \(echeance), "
         phrase += facture.montantEncaisse > 0
             ? "n'a été réglée qu'en partie : il reste \(Montant.texte(facture.resteDu)) à payer."
@@ -108,7 +108,7 @@ enum EnvoiCourriel {
         guard let service = NSSharingService(named: .composeEmail) else { throw Erreur.serviceIndisponible }
         let dossier = FileManager.default.temporaryDirectory.appending(path: "Envois", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
-        let nom = nomFichier.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        let nom = nomFichier.nomFichierSur
         let fichier = dossier.appending(path: nom + ".pdf")
         try pdf.write(to: fichier, options: .atomic)
         if !destinataire.isEmpty { service.recipients = [destinataire] }

@@ -151,11 +151,7 @@ struct GestionBasesView: View {
         } message: {
             Text("Tous ses clients, devis, factures, paiements et PDF archivés seront effacés. Cette action est irréversible.")
         }
-        .alert("Base de données", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur ?? "")
-        }
+        .alerteErreur("Base de données", message: $erreur)
     }
 
     /// Lien entre le panneau de couleurs de macOS et la couleur enregistrée de la base.

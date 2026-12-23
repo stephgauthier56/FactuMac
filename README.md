@@ -3,15 +3,17 @@
 Logiciel de facturation macOS (Swift / SwiftUI / SwiftData) pour une micro-entreprise
 en BNC, en BIC (prestations ou vente) ou en activité mixte, franchise en base de TVA.
 
-## Fonctionnalités prévues
+## Fonctionnalités
 
-1. **Socle** : informations de l'entreprise, fiches clients, recherche des coordonnées par SIRET.
-2. **Devis, factures, acomptes** : numérotation chronologique, avoirs, export PDF avec mentions obligatoires
-   (format Factur-X anticipé pour l'obligation d'émission de septembre 2027).
-3. **Paiements et livre de recettes** : pointage des règlements, impayés, export du livre de recettes.
-4. **URSSAF et tableau de bord** : CA encaissé par période, estimation des cotisations, suivi des seuils.
+- **Clients et catalogue** : fiches, coordonnées retrouvées par SIRET, prestations réutilisables.
+- **Devis, acomptes, factures, avoirs** : numérotation continue, mentions obligatoires, PDF Factur-X (PDF/A-3 + XML EN 16931).
+- **Factures récurrentes**, relances, envoi par Mail.
+- **Encaissements** : pointage à la main, par relevé bancaire (OFX, CSV) ou par lien de paiement Stripe.
+- **Suivi** : tableau de bord, livre de recettes, registre des achats, URSSAF, seuils, dossier comptable annuel.
+- **Plateforme agréée** (Super PDP) : envoi et réception des factures électroniques.
+- **Plusieurs bases**, sauvegardes automatiques et restauration, mises à jour par Sparkle.
 
-## Règles appliquées (étape 2)
+## Règles : devis et factures
 
 - Brouillon sans numéro, puis émission : numéro F-AAAA-NNNN attribué, identités figées, PDF archivé,
   facture en lecture seule. Une erreur se corrige par un avoir. Les devis ont leur série D-AAAA-NNNN.
@@ -21,9 +23,9 @@ en BNC, en BIC (prestations ou vente) ou en activité mixte, franchise en base d
   un mandat du client, une facture fournisseur à son nom, et le cumul reste sous le plafond du mandat.
 - Mentions générées : franchise de TVA (art. 293 B du CGI, puis L. 233-3 du CIBS dès le 01/01/2027), pénalités, indemnité de 40 € pour les clients professionnels,
   escompte néant, nature des opérations, SIREN du client.
-- Factur-X (PDF/A-3 + XML) est prévu avant l'obligation de septembre 2027 ; le PDF actuel est un PDF simple.
+- Un avoir ne dépasse pas ce qui reste facturé. Un acompte annulé par un avoir n'est plus déduit du solde.
 
-## Règles appliquées (étape 3)
+## Règles : encaissements et URSSAF
 
 - Paiements par virement, carte bancaire ou Wero (pas de chèque ni d'espèces). Paiements partiels possibles ;
   statuts dérivés : à payer, partiellement payée, payée, en retard. Les avoirs émis réduisent le reste dû.
@@ -35,7 +37,7 @@ en BNC, en BIC (prestations ou vente) ou en activité mixte, franchise en base d
   cotisations BNC, formation professionnelle, versement libératoire en option, échéance au dernier jour
   du mois suivant, suivi des déclarations faites. Taux et seuils stockés par année et modifiables.
 
-## Règles appliquées (version 1.3, BIC)
+## Règles : BIC et activité mixte
 
 - Trois catégories : vente (BIC), prestations BIC, prestations libérales (BNC). Activité principale sur l'entreprise,
   catégorie par ligne en activité mixte, figée à l'émission. Une ligne émise sans catégorie est en BNC (avant la 1.3).
@@ -44,12 +46,20 @@ en BNC, en BIC (prestations ou vente) ou en activité mixte, franchise en base d
 - Taux publiés à distance : `taux/taux.json`, signé et publié par `scripts/publier-taux.sh` ; une année vérifiée
   ou modifiée par l'utilisateur n'est jamais remplacée.
 
-## Règles appliquées (version 1.4)
+## Règles : récurrences, relevés, relances
 
 - Factures récurrentes : à chaque date prévue, un **brouillon** est préparé à l'ouverture de l'app ; jamais d'émission ni d'envoi automatique.
   Brouillon et échéance suivante sont enregistrés ensemble, pour ne pas créer de doublon.
 - Relevé bancaire (OFX, CSV) : lu localement, propositions à valider. `Paiement.identifiantBancaire` évite de pointer deux fois une opération.
 - Relances : dates notées sur la facture, rythme réglé dans l'entreprise, rappels par notifications locales (désactivés par défaut).
+
+## Règles : bases de données
+
+- Une base est un fichier SwiftData (`default.store` pour « Principale »), plus un dossier caché pour les PDF.
+- Le modèle ne s'enrichit que par **ajout** de champs avec valeur par défaut ou facultatifs : SwiftData convertit alors une
+  base ancienne tout seul. Ne jamais renommer ni supprimer un champ enregistré, ni changer une valeur enregistrée (`…Raw`).
+- Avant de convertir une base réelle, l'app en range une copie restaurable dans son dossier interne de sauvegardes.
+- `BaseVersion1Tests` ouvre une vraie base de la 1.0.0 et vérifie que rien n'est perdu (voir `scripts/base-1.0`).
 
 ## Prérequis
 
@@ -64,11 +74,10 @@ un usage personnel. Les données sont stockées localement avec SwiftData (dans 
 
 ## Organisation du code
 
-- `FactuMac/Models` : modèles SwiftData (`Entreprise`, `Client`, `Devis`, `Facture`, `Ligne`,
-  `MandatDebours`, `Compteur`, `FactureRecurrente`).
-- `FactuMac/Services/Emission.swift` : contrôles avant émission, numérotation, passage devis → acompte → solde, avoirs.
-- `FactuMac/Services/ContenuDocument.swift` et `RenduPDF.swift` : mentions légales et rendu PDF A4.
-- `FactuMac/Services` : validation SIRET/SIREN/TVA et client de l'API
-  [recherche-entreprises.api.gouv.fr](https://recherche-entreprises.api.gouv.fr) (gratuite, sans clé).
-- `FactuMac/Views` : écrans SwiftUI.
-- `FactuMacTests` : tests (Swift Testing).
+- `FactuMac/Models` : modèles SwiftData et règles qui en dépendent directement.
+- `FactuMac/Services` : calculs et traitements sans interface (émission, PDF, livre de recettes, bases, sauvegardes…).
+  - `FacturX` : XML EN 16931 et PDF/A-3 ; `Stripe` : liens de paiement ; `SuperPDP` : plateforme agréée.
+- `FactuMac/Views` : écrans SwiftUI, un dossier par rubrique ; éléments partagés dans `Documents/Communs.swift`.
+- `FactuMacTests` : tests (Swift Testing). `xcodebuild test` lance l'app : changer d'abord `PRODUCT_BUNDLE_IDENTIFIER`
+  dans une copie du projet, pour ne pas ouvrir ses vraies bases.
+- `scripts` : publication d'une version et des taux. `docs` : notice et notes de version.

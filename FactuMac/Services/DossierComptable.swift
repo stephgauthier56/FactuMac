@@ -33,12 +33,6 @@ struct DossierComptable {
     // MARK: Registre des factures (CSV, même format que le livre de recettes)
 
     func registreCSV() -> String {
-        func champ(_ s: String) -> String {
-            s.contains(";") || s.contains("\"") || s.contains("\n") ? "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : s
-        }
-        func nombre(_ d: Decimal) -> String {
-            Montant.arrondi(d).formatted(.number.precision(.fractionLength(2)).grouping(.never).locale(Locale(identifier: "fr_FR")))
-        }
         let titreCA = factures.contains { $0.nature(defaut: .liberal) != .services } ? "Ventes et prestations (CA)" : "Prestations (CA)"
         var lignes = ["Numéro;Date d'émission;Type;Client;\(titreCA);Débours;Total;Acomptes déduits;Net à payer;Encaissé;Reste dû;Facture d'origine"]
         var totalPrestations: Decimal = 0
@@ -50,15 +44,15 @@ struct DossierComptable {
             totalPrestations += signe * t.prestations
             totalDebours += signe * t.debours
             lignes.append([
-                f.numero ?? "", ContenuDocument.date(f.dateEmission), f.type.libelle, champ(f.nomClient),
-                nombre(signe * t.prestations), nombre(signe * t.debours), nombre(signe * t.total),
-                nombre(t.acomptes), nombre(signe * t.netAPayer),
-                f.type == .avoir ? "" : nombre(f.montantEncaisse), f.type == .avoir ? "" : nombre(f.resteDu),
+                f.numero ?? "", ContenuDocument.date(f.dateEmission), f.type.libelle, CSV.champ(f.nomClient),
+                CSV.nombre(signe * t.prestations), CSV.nombre(signe * t.debours), CSV.nombre(signe * t.total),
+                CSV.nombre(t.acomptes), CSV.nombre(signe * t.netAPayer),
+                f.type == .avoir ? "" : CSV.nombre(f.montantEncaisse), f.type == .avoir ? "" : CSV.nombre(f.resteDu),
                 f.factureOrigine?.numero ?? "",
             ].joined(separator: ";"))
         }
-        lignes.append(";;;Total \(annee);\(nombre(totalPrestations));\(nombre(totalDebours));\(nombre(totalPrestations + totalDebours));;;;;")
-        return lignes.joined(separator: "\r\n") + "\r\n"
+        lignes.append(";;;Total \(annee);\(CSV.nombre(totalPrestations));\(CSV.nombre(totalDebours));\(CSV.nombre(totalPrestations + totalDebours));;;;;")
+        return CSV.texte(lignes)
     }
 
     // MARK: Récapitulatif
@@ -111,23 +105,18 @@ struct DossierComptable {
 
     // MARK: Assemblage
 
-    static func nomFichierSur(_ nom: String) -> String {
-        nom.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-    }
-
     @MainActor
     func dossier(entreprise: Entreprise) -> FileWrapper {
         func fichier(_ donnees: Data) -> FileWrapper { FileWrapper(regularFileWithContents: donnees) }
-        func csv(_ texte: String) -> Data { Data([0xEF, 0xBB, 0xBF]) + Data(texte.utf8) }
 
         var pdfs: [String: FileWrapper] = [:]
         for f in factures {
             let contenu = ContenuDocument(facture: f, entreprise: entreprise)
             let donnees = f.pdf ?? RenduPDF.pdf(contenu)
-            var nom = Self.nomFichierSur(contenu.nomFichier) + ".pdf"
+            var nom = contenu.nomFichier.nomFichierSur + ".pdf"
             var n = 2
             while pdfs[nom] != nil {
-                nom = Self.nomFichierSur(contenu.nomFichier) + " (\(n)).pdf"
+                nom = contenu.nomFichier.nomFichierSur + " (\(n)).pdf"
                 n += 1
             }
             pdfs[nom] = fichier(donnees)
@@ -136,9 +125,9 @@ struct DossierComptable {
 
         let racine = FileWrapper(directoryWithFileWrappers: [
             "Récapitulatif \(annee).txt": fichier(Data(recapitulatif(entreprise: entreprise).utf8)),
-            "Livre de recettes \(annee).csv": fichier(csv(livre.csv())),
+            "Livre de recettes \(annee).csv": fichier(CSV.donnees(livre.csv())),
             "Livre de recettes \(annee).pdf": fichier(livre.pdf(entreprise: entreprise)),
-            "Registre des factures \(annee).csv": fichier(csv(registreCSV())),
+            "Registre des factures \(annee).csv": fichier(CSV.donnees(registreCSV())),
             "Factures \(annee)": dossierFactures,
         ])
         racine.preferredFilename = nomDossier

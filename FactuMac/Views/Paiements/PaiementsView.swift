@@ -12,7 +12,7 @@ struct PaiementsView: View {
 
     @State private var saisie: Facture?
     @State private var releve = false
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
     @State private var selectionFactures: Set<Facture.ID> = []
 
     private var aEncaisser: [Facture] { Facture.aEncaisser(factures) }
@@ -93,16 +93,12 @@ struct PaiementsView: View {
             SaisiePaiementView(facture: f)
         }
         .sheet(isPresented: $releve) { ImportReleveView() }
-        .alert("Relance impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur?.message ?? "")
-        }
+        .alerteErreur("Relance impossible", message: $erreur)
     }
 
     private func relancer(_ f: Facture) {
         do { try EnvoiCourriel.relancer(facture: f, entreprise: .courante(contexte)) }
-        catch { erreur = AlerteErreur(message: error.localizedDescription) }
+        catch { erreur = error.localizedDescription }
     }
 
     private func facture(_ ids: Set<Facture.ID>) -> Facture? {
@@ -162,12 +158,7 @@ struct BadgeReglement: View {
     let statut: StatutReglement
 
     var body: some View {
-        Text(statut.libelle)
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(couleur.opacity(0.15), in: Capsule())
-            .foregroundStyle(couleur)
+        Pastille(texte: statut.libelle, couleur: couleur)
     }
 
     private var couleur: Color {
@@ -200,9 +191,8 @@ struct SaisiePaiementView: View {
             Form {
                 Section {
                     LabeledContent(estRemboursement ? "Avoir" : "Facture", value: "\(facture.numero ?? "") · \(facture.nomClient)")
-                    if !estRemboursement {
-                        LabeledContent("Reste dû", value: Montant.texte(facture.resteDu))
-                    }
+                    LabeledContent(estRemboursement ? "Reste à rembourser" : "Reste dû",
+                                   value: Montant.texte(estRemboursement ? facture.resteARembourser : facture.resteDu))
                 }
                 Section {
                     DatePicker(estRemboursement ? "Remboursé le" : "Encaissé le", selection: $date, in: ...Date(), displayedComponents: .date)
@@ -233,7 +223,7 @@ struct SaisiePaiementView: View {
         }
         .frame(width: 480)
         .onAppear {
-            montant = estRemboursement ? facture.totaux.netAPayer : facture.resteDu
+            montant = estRemboursement ? facture.resteARembourser : facture.resteDu
         }
     }
 
