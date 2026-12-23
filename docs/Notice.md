@@ -1,7 +1,7 @@
 ---
-title: "FactuMac 1.3 — Notice d'utilisation"
+title: "FactuMac 1.4 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise (BNC, BIC ou mixte), franchise de TVA"
-date: "Version 1.3.1, décembre 2026"
+date: "Version 1.4.0, décembre 2026"
 lang: fr
 ---
 
@@ -41,7 +41,7 @@ FactuMac s'ouvre sur un **accueil épuré** : une question, « Que veux-tu faire
 - À la dernière étape, la facture est émise (ou le devis finalisé) et peut partir par e-mail en un clic.
 - **J'ai été payé** : choisissez la facture réglée, puis saisissez le paiement.
 
-Sous les boutons, **une seule tâche** est mise en avant, la plus urgente : relancer une facture en retard (l'e-mail de relance est préparé dans Mail), déclarer à l'URSSAF, relancer un devis expiré, facturer un devis accepté, terminer un brouillon. **Plus tard** passe à la suivante.
+Sous les boutons, **une seule tâche** est mise en avant, la plus urgente : relancer une facture en retard quand sa relance est due (l'e-mail est préparé dans Mail), déclarer à l'URSSAF, relancer un devis expiré, facturer un devis accepté, terminer un brouillon. **Plus tard** passe à la suivante.
 
 Le sélecteur **Simple / Complet** en haut de l'accueil, ou FactuMac › Réglages…, bascule vers l'affichage complet décrit ci-dessous.
 
@@ -69,6 +69,7 @@ Avant toute facture, remplissez la rubrique **Mon entreprise** (barre latérale,
 - **Régime micro-entreprise :** votre activité principale (voir *Activités BNC, BIC et mixtes*).
 - **Banque :** IBAN et BIC, imprimés sur les factures pour le virement.
 - **Mentions :** la mention de TVA, le délai de paiement par défaut (60 jours maximum entre professionnels) et le taux des pénalités de retard. La mention de TVA suit la loi d'après la date du document : « art. 293 B du CGI » jusqu'au 31 décembre 2026, « art. L. 233-3 du CIBS » à partir du 1er janvier 2027. Si vous avez écrit votre propre texte, il est gardé tel quel.
+- **Relances et rappels :** le rythme des relances et les notifications de macOS (voir *Relances*).
 - **Devis :** durée de validité et pourcentage d'acompte proposés par défaut.
 - **Apparence des documents :** **Choisir une image…** (ou glissez un fichier) importe votre logo, imprimé en haut à gauche des devis et factures. Formats conseillés : carré de 500 × 500 pixels ou long de 1000 × 500. Les documents déjà émis ne changent pas.
 
@@ -163,6 +164,19 @@ Les factures, acomptes, soldes et avoirs émis sont des **Factur-X** : un PDF no
 
 Vous n'avez rien à saisir : chaque facture porte la mention de franchise de TVA en vigueur à sa date, la nature des opérations (prestations de services, livraisons de biens ou les deux), la date d'échéance, le taux des pénalités de retard, l'indemnité de 40 € (clients professionnels), « Escompte pour paiement anticipé : néant », les moyens de paiement acceptés (virement, carte bancaire, Wero), le SIREN du client professionnel et votre IBAN.
 
+# Factures récurrentes
+
+Rubrique **Factures récurrentes** : pour un forfait mensuel, une maintenance ou un hébergement annuel. À chaque date prévue, FactuMac prépare une facture **brouillon** ; vous la vérifiez puis vous l'émettez. Rien n'est émis ni envoyé tout seul.
+
+1. Créez-la avec **+**, ou depuis une facture existante avec **Rendre récurrente…** (clic droit dans la liste, ou bas de la fiche).
+2. Choisissez le client, le rythme (tous les mois, 2, 3 ou 6 mois, tous les ans) et la date de la **prochaine facture**. Le 31 devient le dernier jour des mois plus courts.
+3. **Prestation facturée** décide de la période imprimée : à partir du mois en cours, mois écoulés, ou de date à date. La période de la prochaine facture s'affiche en dessous.
+4. Remplissez les lignes, puis cliquez sur **Activer**.
+
+Les brouillons sont préparés à l'ouverture de FactuMac ou en y revenant. S'il est resté fermé, tous les brouillons manqués sont préparés. **Suspendre** arrête la préparation ; à la reprise, les échéances passées pendant la pause ne sont pas facturées. **S'arrête à une date** met fin au modèle tout seul. Modifier ou supprimer une facture récurrente ne change pas les factures déjà préparées.
+
+Pour un **débours**, le numéro de la facture du fournisseur et le justificatif changent à chaque échéance : ils sont à compléter sur chaque brouillon avant de l'émettre.
+
 # Les trois types de lignes
 
 | Type | Quand l'utiliser | Chiffre d'affaires et URSSAF |
@@ -198,6 +212,28 @@ Statuts d'une facture : **À payer**, **Partiellement payée**, **Payée**, **En
 **Remboursement.** Sur un avoir émis, **Enregistrer un remboursement…** inscrit une recette négative.
 
 Si la facture comporte des débours, la part de débours de chaque encaissement est calculée au prorata et exclue des recettes.
+
+## Importer un relevé bancaire
+
+**Importer un relevé…** (barre d'outils, ou **J'ai été payé** dans l'affichage simple) évite de saisir les virements un par un. Téléchargez le relevé sur le site de votre banque, au format **OFX** de préférence (parfois appelé « Money »), ou **CSV**. Le fichier est lu sur votre Mac ; il n'est ni conservé ni envoyé.
+
+FactuMac liste les sommes reçues et propose une facture pour chacune :
+
+- **Reconnu** (coché) : le libellé cite le numéro de la facture, ou le montant est exact et le nom du client y figure ;
+- **À vérifier** : le montant correspond, mais rien d'autre, ou plusieurs factures sont possibles. Cochez si c'est juste ;
+- **Déjà pointé** : cette opération est déjà enregistrée, ou un encaissement du même montant existe à moins de 5 jours ;
+- **Versement Stripe** : les paiements par carte sont déjà pointés facture par facture ;
+- **Pas de facture** : choisissez-en une dans le menu si besoin.
+
+**Pointer** enregistre les lignes cochées, à la date de la banque. Vous pouvez importer deux fois le même relevé sans risque de doublon. Un virement qui règle plusieurs factures se saisit à la main avec **Encaisser…**.
+
+## Relances
+
+Quand une facture dépasse son échéance, FactuMac propose de la relancer : sur l'accueil, dans la liste des paiements (colonne **Relance**, clic droit) ou dans la fiche de la facture. L'e-mail s'ouvre dans Mail, prêt à envoyer, et son texte devient plus ferme à partir de la deuxième relance.
+
+- Chaque relance est **notée sur la facture** dès que l'e-mail s'ouvre. Si vous ne l'envoyez pas, **Retirer la dernière relance** l'efface. **Noter une relance faite autrement** sert pour un appel ou un courrier.
+- Le rythme se règle dans **Mon entreprise › Relances et rappels** : par défaut, 1 jour après l'échéance, puis tous les 14 jours.
+- **Me le rappeler même quand FactuMac est fermé** affiche une notification de macOS à 9 h quand une relance est due ou qu'une facture récurrente est à vérifier. macOS demande votre autorisation la première fois.
 
 # Paiement par carte (Stripe)
 

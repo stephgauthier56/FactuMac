@@ -1,4 +1,5 @@
 import AppKit
+import SwiftData
 
 /// Prépare un message dans Mail avec le PDF en pièce jointe, l'adresse du client et un objet remplis.
 @MainActor
@@ -46,7 +47,8 @@ enum EnvoiCourriel {
                     corps: corps(contact: facture.client?.nomContact ?? "", phrase: phrase, entreprise: entreprise))
     }
 
-    /// Relance polie d'une facture échue, avec la facture en pièce jointe.
+    /// Relance d'une facture échue, avec la facture en pièce jointe. Le ton suit le nombre de relances déjà faites ;
+    /// la relance est notée sur la facture une fois l'e-mail ouvert dans Mail.
     static func relancer(facture: Facture, entreprise: Entreprise) throws {
         let numero = facture.numero ?? ""
         let date = facture.dateEmission.formatted(date: .long, time: .omitted)
@@ -56,12 +58,36 @@ enum EnvoiCourriel {
             ? "n'a été réglée qu'en partie : il reste \(Montant.texte(facture.resteDu)) à payer."
             : "d'un montant de \(Montant.texte(facture.resteDu)), n'a pas encore été réglée."
         phrase += phraseCarte(facture)
+        phrase += suiteRelance(facture, rang: facture.relances.count + 1)
         phrase += "\n\nVous la trouverez de nouveau ci-jointe. Si le paiement est en cours, merci de ne pas tenir compte de ce message."
         try envoyer(pdf: facture.pdf,
                     nomFichier: ContenuDocument(facture: facture, entreprise: entreprise).nomFichier,
                     destinataire: facture.client?.email ?? "",
-                    sujet: "Rappel : facture \(numero) en attente de paiement",
+                    sujet: sujetRelance(numero, rang: facture.relances.count + 1),
                     corps: corps(contact: facture.client?.nomContact ?? "", phrase: phrase, entreprise: entreprise))
+        facture.relances.append(Date())
+        try facture.modelContext?.save()
+    }
+
+    static func sujetRelance(_ numero: String, rang: Int) -> String {
+        switch rang {
+        case ...1: "Rappel : facture \(numero) en attente de paiement"
+        case 2: "Deuxième rappel : facture \(numero) en attente de paiement"
+        default: "Relance n° \(rang) : facture \(numero) impayée"
+        }
+    }
+
+    /// Phrase ajoutée à partir de la deuxième relance.
+    static func suiteRelance(_ facture: Facture, rang: Int) -> String {
+        guard rang >= 2 else { return "" }
+        var phrase = "\n\nMon précédent message est resté sans réponse. Merci de procéder au règlement, ou de me dire si quelque chose le retarde."
+        if rang >= 3 {
+            phrase += "\n\nJe vous rappelle que les pénalités de retard prévues sur la facture sont dues depuis l'échéance"
+            phrase += facture.client?.type == .professionnel
+                ? ", ainsi que l'indemnité forfaitaire de 40 € pour frais de recouvrement."
+                : "."
+        }
+        return phrase
     }
 
     /// Lien de paiement par carte, s'il est encore actif.

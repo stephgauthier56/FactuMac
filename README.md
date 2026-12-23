@@ -44,6 +44,13 @@ en BNC, en BIC (prestations ou vente) ou en activité mixte, franchise en base d
 - Taux publiés à distance : `taux/taux.json`, signé et publié par `scripts/publier-taux.sh` ; une année vérifiée
   ou modifiée par l'utilisateur n'est jamais remplacée.
 
+## Règles appliquées (version 1.4)
+
+- Factures récurrentes : à chaque date prévue, un **brouillon** est préparé à l'ouverture de l'app ; jamais d'émission ni d'envoi automatique.
+  Brouillon et échéance suivante sont enregistrés ensemble, pour ne pas créer de doublon.
+- Relevé bancaire (OFX, CSV) : lu localement, propositions à valider. `Paiement.identifiantBancaire` évite de pointer deux fois une opération.
+- Relances : dates notées sur la facture, rythme réglé dans l'entreprise, rappels par notifications locales (désactivés par défaut).
+
 ## Prérequis
 
 - macOS 15 (Sequoia) ou plus récent
@@ -58,7 +65,7 @@ un usage personnel. Les données sont stockées localement avec SwiftData (dans 
 ## Organisation du code
 
 - `FactuMac/Models` : modèles SwiftData (`Entreprise`, `Client`, `Devis`, `Facture`, `Ligne`,
-  `MandatDebours`, `Compteur`).
+  `MandatDebours`, `Compteur`, `FactureRecurrente`).
 - `FactuMac/Services/Emission.swift` : contrôles avant émission, numérotation, passage devis → acompte → solde, avoirs.
 - `FactuMac/Services/ContenuDocument.swift` et `RenduPDF.swift` : mentions légales et rendu PDF A4.
 - `FactuMac/Services` : validation SIRET/SIREN/TVA et client de l'API

@@ -48,6 +48,10 @@ final class Entreprise {
     /// et l'escompte « néant » sont ajoutés automatiquement sur les factures.
     var mentionPenalites: String = "Pénalités de retard : trois fois le taux d'intérêt légal en vigueur."
 
+    /// Relances : jours après l'échéance pour la première, puis entre deux relances.
+    var premiereRelanceJours: Int = 1
+    var intervalleRelanceJours: Int = 14
+
     /// Durée de validité des devis, en jours.
     var validiteDevisJours: Int = 30
     /// Acompte proposé par défaut sur les nouveaux devis, en pourcentage.

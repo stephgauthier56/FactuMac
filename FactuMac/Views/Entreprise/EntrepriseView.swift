@@ -119,6 +119,8 @@ private struct EntrepriseFormulaire: View {
                 Text("La mention de TVA suit la loi : art. 293 B du CGI jusqu'au 31 décembre 2026, art. L. 233-3 du CIBS ensuite. Un texte personnalisé n'est jamais remplacé. Entre professionnels, le délai de paiement ne peut pas dépasser 60 jours.")
             }
 
+            SectionRappels(entreprise: entreprise)
+
             Section("Devis") {
                 Stepper(value: $entreprise.validiteDevisJours, in: 15...180, step: 15) {
                     LabeledContent("Validité des devis", value: "\(entreprise.validiteDevisJours) jours")

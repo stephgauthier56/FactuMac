@@ -8,7 +8,11 @@ struct PaiementsView: View {
     @Query(filter: #Predicate<Facture> { $0.estEmise }, sort: \Facture.dateEmission) private var factures: [Facture]
     @Query(sort: \Paiement.date, order: .reverse) private var paiements: [Paiement]
 
+    @Query private var entreprises: [Entreprise]
+
     @State private var saisie: Facture?
+    @State private var releve = false
+    @State private var erreur: AlerteErreur?
     @State private var selectionFactures: Set<Facture.ID> = []
 
     private var aEncaisser: [Facture] { Facture.aEncaisser(factures) }
@@ -18,6 +22,7 @@ struct PaiementsView: View {
         let aEncaisser = aEncaisser
         let totalDu = aEncaisser.reduce(Decimal(0)) { $0 + $1.resteDu }
         let totalRetard = aEncaisser.filter { $0.statutReglement() == .enRetard }.reduce(Decimal(0)) { $0 + $1.resteDu }
+        let regles = ReglesRelance(entreprises.first)
         VSplitView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 24) {
@@ -36,6 +41,15 @@ struct PaiementsView: View {
                         .width(ideal: 100)
                     TableColumn("Statut") { f in BadgeReglement(statut: f.statutReglement()) }
                         .width(ideal: 130)
+                    TableColumn("Relance") { f in
+                        if let date = f.prochaineRelance(regles) {
+                            let due = f.estARelancer(regles)
+                            Text(due ? "À faire" : "le \(date.formatted(.dateTime.day().month()))")
+                                .foregroundStyle(due ? .red : .secondary)
+                                .help(f.resumeRelances.map { "Facture \($0)" } ?? "Jamais relancée")
+                        }
+                    }
+                    .width(ideal: 80)
                     TableColumn("") { f in
                         Button("Encaisser…") { saisie = f }
                     }
@@ -44,6 +58,8 @@ struct PaiementsView: View {
                 .contextMenu(forSelectionType: Facture.ID.self) { ids in
                     if let f = facture(ids) {
                         Button("Encaisser…") { saisie = f }
+                        Button("Relancer par e-mail…") { relancer(f) }
+                            .disabled(f.statutReglement() != .enRetard || f.pdf == nil)
                         Button("Ouvrir la facture") { navigation.ouvrir(f) }
                     }
                 } primaryAction: { ids in
@@ -67,9 +83,26 @@ struct PaiementsView: View {
             .frame(minHeight: 160)
         }
         .navigationTitle("Paiements")
+        .toolbar {
+            ToolbarItem {
+                Button { releve = true } label: { Label("Importer un relevé…", systemImage: "square.and.arrow.down") }
+                    .help("Lit un relevé bancaire OFX ou CSV et propose les factures réglées par virement ou Wero")
+            }
+        }
         .sheet(item: $saisie) { f in
             SaisiePaiementView(facture: f)
         }
+        .sheet(isPresented: $releve) { ImportReleveView() }
+        .alert("Relance impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(erreur?.message ?? "")
+        }
+    }
+
+    private func relancer(_ f: Facture) {
+        do { try EnvoiCourriel.relancer(facture: f, entreprise: .courante(contexte)) }
+        catch { erreur = AlerteErreur(message: error.localizedDescription) }
     }
 
     private func facture(_ ids: Set<Facture.ID>) -> Facture? {

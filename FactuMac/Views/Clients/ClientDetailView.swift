@@ -130,6 +130,26 @@ struct ClientDetailView: View {
                         .buttonStyle(.link)
                 }
             }
+
+            if !client.recurrences.isEmpty {
+                Section("Factures récurrentes") {
+                    ForEach(client.recurrences.sorted { $0.prochaineDate < $1.prochaineDate }) { r in
+                        Button {
+                            navigation.ouvrir(r)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Text(r.periodicite.libelle).frame(width: 130, alignment: .leading)
+                                Text(r.objet).lineLimit(1)
+                                Spacer()
+                                Text(Montant.texte(r.totaux.netAPayer)).monospacedDigit()
+                                EtatRecurrence(recurrence: r).frame(width: 140, alignment: .trailing)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
         .navigationTitle(client.nomAffiche)

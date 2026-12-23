@@ -17,7 +17,8 @@ struct AccueilView: View {
     @AppStorage(Preferences.modeDebutant) private var debutant = true
 
     private var tableau: TableauDeBord {
-        TableauDeBord(paiements: paiements, factures: factures, devis: devis)
+        TableauDeBord(paiements: paiements, factures: factures, devis: devis,
+                      regles: ReglesRelance(entreprises.first))
     }
 
     /// Alertes de seuils de l'année en cours ; aucune tant que les paramètres de l'année ne sont pas chargés.
@@ -181,7 +182,7 @@ struct AccueilView: View {
             }
             ForEach(t.enRetard.prefix(6)) { f in
                 LigneAction(titre: "\(f.numero ?? "") · \(f.nomClient)",
-                            detail: "échue le \(f.dateEcheance.formatted(.dateTime.day().month()))",
+                            detail: "échue le \(f.dateEcheance.formatted(.dateTime.day().month()))" + (f.resumeRelances.map { ", \($0)" } ?? ""),
                             montant: f.resteDu, alerte: true) { navigation.ouvrir(f) }
             }
             if t.enRetard.count > 6 { Plus(nombre: t.enRetard.count - 6) { navigation.rubrique = .paiements } }
@@ -220,7 +221,7 @@ struct AccueilView: View {
                 LigneAction(titre: "Devis · \(d.nomClient)", detail: d.objet, montant: d.totaux.total) { navigation.ouvrir(d) }
             }
             ForEach(t.brouillonsFactures.prefix(4)) { f in
-                LigneAction(titre: "\(f.type.libelle) · \(f.nomClient)", detail: f.objet, montant: f.totaux.netAPayer) { navigation.ouvrir(f) }
+                LigneAction(titre: "\(f.type.libelle)\(f.recurrence == nil ? "" : " récurrente") · \(f.nomClient)", detail: f.objet, montant: f.totaux.netAPayer) { navigation.ouvrir(f) }
             }
         }
     }

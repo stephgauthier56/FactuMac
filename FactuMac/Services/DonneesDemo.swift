@@ -109,6 +109,13 @@ enum DonneesDemo {
             assertionFailure("Données de démonstration : \(error)")
         }
 
+        // Forfait mensuel préparé automatiquement au début de chaque mois.
+        let forfait = Recurrences.nouvelle(contexte: contexte)
+        forfait.client = boulangerie
+        forfait.objet = "Gestion des réseaux sociaux"
+        forfait.lignesOrdonnees[0].appliquer(articles["RS-MOIS"]!)
+        forfait.active = true
+
         // Un devis encore en brouillon.
         let brouillon = Devis(client: particulier)
         contexte.insert(brouillon)

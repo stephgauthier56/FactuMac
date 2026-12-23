@@ -40,6 +40,7 @@ extension AvecLignes {
 
 extension Devis: AvecLignes {}
 extension Facture: AvecLignes {}
+extension FactureRecurrente: AvecLignes {}
 
 /// Ce qu'un devis et une facture ont en commun pour désigner leur client.
 protocol AvecClient: AnyObject {

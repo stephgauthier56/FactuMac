@@ -11,9 +11,12 @@ struct TableauDeBord {
     /// Listes calculées une seule fois : l'accueil les consulte plusieurs fois à chaque affichage.
     let aEncaisser: [Facture]
     let enRetard: [Facture]
+    /// Factures en retard dont la relance est due, selon les réglages de l'entreprise.
+    let aRelancer: [Facture]
     let devisARelancer: [Devis]
 
-    init(jour: Date = Date(), calendrier: Calendar = .current, paiements: [Paiement], factures: [Facture], devis: [Devis]) {
+    init(jour: Date = Date(), calendrier: Calendar = .current, paiements: [Paiement], factures: [Facture], devis: [Devis],
+         regles: ReglesRelance = .defaut) {
         self.jour = jour
         self.calendrier = calendrier
         self.paiements = paiements
@@ -22,7 +25,9 @@ struct TableauDeBord {
 
         let aEncaisser = Facture.aEncaisser(factures)
         self.aEncaisser = aEncaisser
-        enRetard = aEncaisser.filter { $0.statutReglement(au: jour) == .enRetard }
+        let enRetard = aEncaisser.filter { $0.statutReglement(au: jour) == .enRetard }
+        self.enRetard = enRetard
+        aRelancer = enRetard.filter { $0.estARelancer(regles, au: jour, calendrier: calendrier) }
         // Devis envoyés sans réponse : expirés d'abord, puis les plus anciens.
         devisARelancer = devis.filter { $0.statut == .envoye }
             .map { ($0, $0.estExpire(au: jour)) }
@@ -177,7 +182,7 @@ struct TableauDeBord {
 
     /// Ce qui demande une action, du plus urgent au moins urgent.
     func taches(periodicite: PeriodiciteURSSAF, declarees: Set<String>, debutActivite: Date?) -> [Tache] {
-        var t: [Tache] = enRetard.map { .relance($0) }
+        var t: [Tache] = aRelancer.map { .relance($0) }
         if let p = prochaineDeclaration(periodicite: periodicite, declarees: declarees, debutActivite: debutActivite),
            p.fin <= jour, !declarees.contains(p.cle) {
             t.append(.urssaf(p, retard: calendrier.startOfDay(for: jour) > p.echeance))

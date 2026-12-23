@@ -44,11 +44,13 @@ final class Client {
     var factures: [Facture] = []
     @Relationship(deleteRule: .cascade, inverse: \MandatDebours.client)
     var mandats: [MandatDebours] = []
+    @Relationship(deleteRule: .nullify, inverse: \FactureRecurrente.client)
+    var recurrences: [FactureRecurrente] = []
 
     init() {}
 
-    /// Un client qui a des devis ou des factures ne peut pas être supprimé.
-    var aDesDocuments: Bool { !devis.isEmpty || !factures.isEmpty }
+    /// Un client qui a des devis, des factures ou une facture récurrente ne peut pas être supprimé.
+    var aDesDocuments: Bool { !devis.isEmpty || !factures.isEmpty || !recurrences.isEmpty }
 
     var type: TypeClient {
         get { TypeClient(rawValue: typeRaw) ?? .professionnel }

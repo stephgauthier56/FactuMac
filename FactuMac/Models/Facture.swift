@@ -55,6 +55,8 @@ final class Facture {
     var factureOrigine: Facture?
     @Relationship(deleteRule: .nullify, inverse: \Facture.factureOrigine)
     var avoirs: [Facture] = []
+    /// Modèle récurrent qui a préparé cette facture.
+    var recurrence: FactureRecurrente?
 
     var emetteurFige: Data?
     var clientFige: Data?
@@ -82,6 +84,9 @@ final class Facture {
     var transmissionDate: Date?
     /// Montant déjà déclaré encaissé à la plateforme (statut « Encaissée »).
     var encaissementDeclare: Decimal = 0
+
+    /// Dates des relances faites (JSON), de la plus ancienne à la plus récente. Voir `relances`.
+    var relancesEnregistrees: Data?
 
     init(type: TypeFacture = .standard, client: Client? = nil) {
         self.typeRaw = type.rawValue
