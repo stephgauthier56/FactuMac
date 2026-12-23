@@ -39,8 +39,9 @@ final class Entreprise {
     var iban: String = ""
     var bic: String = ""
 
-    /// Mention obligatoire en franchise en base de TVA.
-    var mentionTVA: String = "TVA non applicable, art. 293 B du CGI"
+    /// Mention obligatoire en franchise en base de TVA, telle que saisie. Sur les documents, passer par
+    /// `mentionTVA(le:)`, qui choisit l'article en vigueur à leur date.
+    var mentionTVA: String = MentionTVA.cgi
     /// Délai de paiement par défaut (60 jours maximum entre professionnels).
     var delaiPaiementJours: Int = 30
     /// Taux des pénalités de retard. L'indemnité de 40 € (clients professionnels)
@@ -98,7 +99,34 @@ enum PeriodiciteURSSAF: String, CaseIterable, Identifiable {
     }
 }
 
+/// Mention de la franchise en base : la TVA quitte le CGI pour le CIBS le 1er janvier 2027
+/// (ordonnance n° 2025-1247). L'ancienne référence reste admise jusqu'au 30 juin 2028 (BOI-RES-TVA-000253).
+enum MentionTVA {
+    static let cgi = "TVA non applicable, art. 293 B du CGI"
+    static let cibs = "TVA non applicable, art. L. 233-3 du CIBS"
+
+    static func enVigueur(le date: Date) -> String {
+        Calendar.current.component(.year, from: date) >= 2027 ? cibs : cgi
+    }
+
+    /// Vrai pour une mention vide ou l'une des deux mentions légales, à la ponctuation près :
+    /// elle suit alors la loi. Tout autre texte a été choisi par l'utilisateur.
+    static func estStandard(_ mention: String) -> Bool {
+        let m = reduite(mention)
+        return m.isEmpty || m == reduite(cgi) || m == reduite(cibs)
+    }
+
+    private static func reduite(_ s: String) -> String {
+        s.lowercased().replacingOccurrences(of: "article", with: "art").filter { $0.isLetter || $0.isNumber }
+    }
+}
+
 extension Entreprise {
+    /// Mention de TVA à imprimer sur un document de cette date. Un texte personnalisé est gardé tel quel.
+    func mentionTVA(le date: Date) -> String {
+        MentionTVA.estStandard(mentionTVA) ? MentionTVA.enVigueur(le: date) : mentionTVA
+    }
+
     /// L'unique fiche entreprise, créée si besoin.
     static func courante(_ contexte: ModelContext) -> Entreprise {
         if let e = try? contexte.fetch(FetchDescriptor<Entreprise>()).first { return e }

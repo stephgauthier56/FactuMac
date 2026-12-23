@@ -104,7 +104,8 @@ private struct EntrepriseFormulaire: View {
             SectionSuperPDP(entreprise: entreprise)
 
             Section {
-                TextField("Mention TVA", text: $entreprise.mentionTVA)
+                TextField("Mention TVA", text: Binding(get: { entreprise.mentionTVA.isEmpty ? "" : entreprise.mentionTVA(le: Date()) },
+                                                         set: { entreprise.mentionTVA = $0 }))
                 Stepper(value: $entreprise.delaiPaiementJours, in: 0...60, step: 5) {
                     LabeledContent("Délai de paiement", value: entreprise.delaiPaiementJours == 0
                         ? "À réception"
@@ -115,7 +116,7 @@ private struct EntrepriseFormulaire: View {
             } header: {
                 Text("Mentions sur les factures")
             } footer: {
-                Text("Entre professionnels, le délai de paiement ne peut pas dépasser 60 jours.")
+                Text("La mention de TVA suit la loi : art. 293 B du CGI jusqu'au 31 décembre 2026, art. L. 233-3 du CIBS ensuite. Un texte personnalisé n'est jamais remplacé. Entre professionnels, le délai de paiement ne peut pas dépasser 60 jours.")
             }
 
             Section("Devis") {
