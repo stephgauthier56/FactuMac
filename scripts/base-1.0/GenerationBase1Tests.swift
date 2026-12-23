@@ -45,7 +45,15 @@ struct GenerationBase1Tests {
         let copie = try sauvegardes.sauvegarderMaintenant()[0]
         try Data(ReleveBase.texte(contexte, annee: annee).utf8).write(to: copie.appending(path: "releve.txt"))
         let sortie = racine.appending(path: "Base-1.0.0.data")
-        try FileWrapper(url: copie).serializedRepresentation!.write(to: sortie)
+        try sansIcones(FileWrapper(url: copie)).serializedRepresentation!.write(to: sortie)
         print("BASE-1.0.0 : \(sortie.path)")
+    }
+
+    /// Mêmes fichiers, sans les icônes du Finder que macOS joint à chacun (près de 9 Mo en tout).
+    private func sansIcones(_ f: FileWrapper) -> FileWrapper {
+        let copie = f.isDirectory ? FileWrapper(directoryWithFileWrappers: f.fileWrappers!.mapValues(sansIcones))
+                                  : FileWrapper(regularFileWithContents: f.regularFileContents!)
+        copie.preferredFilename = f.preferredFilename
+        return copie
     }
 }

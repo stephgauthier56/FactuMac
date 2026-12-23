@@ -51,11 +51,15 @@ struct BaseVersion1Tests {
             try g.conteneur.mainContext.save()
         }
         #expect(!GestionBases.estAConvertir(dossier.appending(path: "default.store")))
-        #expect(try ReleveBase.texte(ouvrir(dossier).conteneur.mainContext, annee: annee) == releve)
+        let relance = try ouvrir(dossier)
+        defer { withExtendedLifetime(relance) {} }
+        #expect(try ReleveBase.texte(relance.conteneur.mainContext, annee: annee) == releve)
     }
 
     @Test func lesNouveautesPartentDeValeursNeutres() throws {
-        let contexte = try ouvrir(dossierDeLa1()).conteneur.mainContext
+        let g = try ouvrir(dossierDeLa1())
+        defer { withExtendedLifetime(g) {} } // sans la base ouverte, son contexte n'est plus utilisable
+        let contexte = g.conteneur.mainContext
         let entreprise = Entreprise.courante(contexte)
         #expect(entreprise.activite == .liberal)
         #expect(!entreprise.activiteMixte)
@@ -74,7 +78,9 @@ struct BaseVersion1Tests {
     }
 
     @Test func onContinueATravaillerDedans() throws {
-        let contexte = try ouvrir(dossierDeLa1()).conteneur.mainContext
+        let g = try ouvrir(dossierDeLa1())
+        defer { withExtendedLifetime(g) {} } // sans la base ouverte, son contexte n'est plus utilisable
+        let contexte = g.conteneur.mainContext
         let entreprise = Entreprise.courante(contexte)
         let date = ISO8601DateFormatter().date(from: "2026-12-28T12:00:00Z")!
         let factures = try contexte.fetch(FetchDescriptor<Facture>())
