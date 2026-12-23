@@ -1,7 +1,7 @@
 ---
-title: "FactuMac 1.4 — Notice d'utilisation"
+title: "FactuMac 1.5 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise (BNC, BIC ou mixte), franchise de TVA"
-date: "Version 1.4.0, décembre 2026"
+date: "Version 1.5.0 (Release Candidate), décembre 2026"
 lang: fr
 ---
 
