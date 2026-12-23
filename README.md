@@ -78,6 +78,6 @@ un usage personnel. Les données sont stockées localement avec SwiftData (dans 
 - `FactuMac/Services` : calculs et traitements sans interface (émission, PDF, livre de recettes, bases, sauvegardes…).
   - `FacturX` : XML EN 16931 et PDF/A-3 ; `Stripe` : liens de paiement ; `SuperPDP` : plateforme agréée.
 - `FactuMac/Views` : écrans SwiftUI, un dossier par rubrique ; éléments partagés dans `Documents/Communs.swift`.
-- `FactuMacTests` : tests (Swift Testing). `xcodebuild test` lance l'app : donner un autre `PRODUCT_BUNDLE_IDENTIFIER`
-  pour ne pas ouvrir ses vraies bases.
+- `FactuMacTests` : tests (Swift Testing). `xcodebuild test` lance l'app : changer d'abord `PRODUCT_BUNDLE_IDENTIFIER`
+  dans une copie du projet, pour ne pas ouvrir ses vraies bases.
 - `scripts` : publication d'une version et des taux. `docs` : notice et notes de version.
