@@ -19,7 +19,7 @@ en BNC, en BIC (prestations ou vente) ou en activité mixte, franchise en base d
 - Acompte au pourcentage du devis (débours exclus) ; la facture de solde déduit les acomptes émis.
 - Trois types de ligne : prestation, frais refacturés (dans le CA) et débours (hors CA). Un débours exige
   un mandat du client, une facture fournisseur à son nom, et le cumul reste sous le plafond du mandat.
-- Mentions générées : art. 293 B, pénalités, indemnité de 40 € pour les clients professionnels,
+- Mentions générées : franchise de TVA (art. 293 B du CGI, puis L. 233-3 du CIBS dès le 01/01/2027), pénalités, indemnité de 40 € pour les clients professionnels,
   escompte néant, nature des opérations, SIREN du client.
 - Factur-X (PDF/A-3 + XML) est prévu avant l'obligation de septembre 2027 ; le PDF actuel est un PDF simple.
 

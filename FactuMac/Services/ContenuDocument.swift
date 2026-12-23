@@ -96,7 +96,9 @@ struct ContenuDocument {
         if t.debours != 0 { totaux.append(Total(libelle: "Débours (estimation)", montant: Montant.texte(t.debours))) }
         totaux.append(Total(libelle: "Total", montant: Montant.texte(t.total), emphase: true))
 
-        var mentions = [entreprise.mentionTVA, nature.mention, "Devis gratuit."]
+        // Un brouillon prendra la date du jour quand il sera finalisé.
+        let dateMention = devis.statut == .brouillon ? Date() : devis.dateEmission
+        var mentions = [entreprise.mentionTVA(le: dateMention), nature.mention, "Devis gratuit."]
         if devis.pourcentageAcompte > 0 {
             mentions.append("Acompte de \(Self.quantite(devis.pourcentageAcompte)) % à la signature, soit \(Montant.texte(devis.montantAcompteDemande)), facturé à l'acceptation du devis. Solde \(nature == .biens ? "à la livraison" : "à la fin de la prestation").")
         }
@@ -161,7 +163,9 @@ struct ContenuDocument {
             totaux.append(Total(libelle: "Net à payer", montant: Montant.texte(t.netAPayer), emphase: true))
         }
 
-        var mentions = [entreprise.mentionTVA, nature.mention]
+        // Un brouillon prendra la date du jour quand il sera émis.
+        let dateMention = facture.estEmise ? facture.dateEmission : Date()
+        var mentions = [entreprise.mentionTVA(le: dateMention), nature.mention]
         if facture.type == .avoir {
             mentions.append("Cet avoir annule ou réduit la facture \(facture.referenceOrigine). Il sera remboursé ou déduit d'un prochain règlement.")
         } else {

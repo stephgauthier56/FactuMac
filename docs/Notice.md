@@ -1,7 +1,7 @@
 ---
 title: "FactuMac 1.3 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise (BNC, BIC ou mixte), franchise de TVA"
-date: "Version 1.3, décembre 2026"
+date: "Version 1.3.1, décembre 2026"
 lang: fr
 ---
 
@@ -68,7 +68,7 @@ Avant toute facture, remplissez la rubrique **Mon entreprise** (barre latérale,
 - **Déclaration URSSAF :** mensuelle (par défaut) ou trimestrielle.
 - **Régime micro-entreprise :** votre activité principale (voir *Activités BNC, BIC et mixtes*).
 - **Banque :** IBAN et BIC, imprimés sur les factures pour le virement.
-- **Mentions :** la mention de TVA (« TVA non applicable, art. 293 B du CGI »), le délai de paiement par défaut (60 jours maximum entre professionnels) et le taux des pénalités de retard.
+- **Mentions :** la mention de TVA, le délai de paiement par défaut (60 jours maximum entre professionnels) et le taux des pénalités de retard. La mention de TVA suit la loi d'après la date du document : « art. 293 B du CGI » jusqu'au 31 décembre 2026, « art. L. 233-3 du CIBS » à partir du 1er janvier 2027. Si vous avez écrit votre propre texte, il est gardé tel quel.
 - **Devis :** durée de validité et pourcentage d'acompte proposés par défaut.
 - **Apparence des documents :** **Choisir une image…** (ou glissez un fichier) importe votre logo, imprimé en haut à gauche des devis et factures. Formats conseillés : carré de 500 × 500 pixels ou long de 1000 × 500. Les documents déjà émis ne changent pas.
 
@@ -161,7 +161,7 @@ Les factures, acomptes, soldes et avoirs émis sont des **Factur-X** : un PDF no
 
 ## Mentions générées automatiquement
 
-Vous n'avez rien à saisir : chaque facture porte la mention 293 B, la nature des opérations (prestations de services, livraisons de biens ou les deux), la date d'échéance, le taux des pénalités de retard, l'indemnité de 40 € (clients professionnels), « Escompte pour paiement anticipé : néant », les moyens de paiement acceptés (virement, carte bancaire, Wero), le SIREN du client professionnel et votre IBAN.
+Vous n'avez rien à saisir : chaque facture porte la mention de franchise de TVA en vigueur à sa date, la nature des opérations (prestations de services, livraisons de biens ou les deux), la date d'échéance, le taux des pénalités de retard, l'indemnité de 40 € (clients professionnels), « Escompte pour paiement anticipé : néant », les moyens de paiement acceptés (virement, carte bancaire, Wero), le SIREN du client professionnel et votre IBAN.
 
 # Les trois types de lignes
 

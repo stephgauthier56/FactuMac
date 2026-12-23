@@ -162,11 +162,49 @@ struct EmissionTests {
     @Test func lIndemniteDe40EurosSeulementPourUnPro() {
         let pro = ContenuDocument(facture: facture(), entreprise: entreprise)
         #expect(pro.mentions.contains { $0.contains("40 €") })
-        #expect(pro.mentions.contains("TVA non applicable, art. 293 B du CGI"))
+        #expect(pro.mentions.contains(MentionTVA.enVigueur(le: Date())))
 
         client.type = .particulier
         let particulier = ContenuDocument(facture: facture(), entreprise: entreprise)
         #expect(!particulier.mentions.contains { $0.contains("40 €") })
+    }
+}
+
+@MainActor
+struct MentionTVATests {
+    private func jour(_ a: Int, _ m: Int, _ j: Int) -> Date {
+        Calendar.current.date(from: DateComponents(year: a, month: m, day: j, hour: 12))!
+    }
+
+    @Test func laMentionChangeAu1erJanvier2027() {
+        let e = Entreprise()
+        #expect(e.mentionTVA(le: jour(2026, 12, 31)) == "TVA non applicable, art. 293 B du CGI")
+        #expect(e.mentionTVA(le: jour(2027, 1, 1)) == "TVA non applicable, art. L. 233-3 du CIBS")
+        for saisie in ["", "TVA non applicable, article 293 B du CGI", "TVA non applicable, article L.233-3 du CIBS"] {
+            e.mentionTVA = saisie
+            #expect(e.mentionTVA(le: jour(2026, 6, 1)) == MentionTVA.cgi)
+            #expect(e.mentionTVA(le: jour(2027, 6, 1)) == MentionTVA.cibs)
+        }
+    }
+
+    @Test func unTextePersonnaliseEstGarde() {
+        let e = Entreprise()
+        e.mentionTVA = "Franchise en base de TVA (art. 293 B du CGI)"
+        #expect(e.mentionTVA(le: jour(2027, 6, 1)) == "Franchise en base de TVA (art. 293 B du CGI)")
+    }
+
+    /// Le PDF et le Factur-X d'une facture portent la mention de sa date d'émission, même relus plus tard.
+    @Test func laFactureGardeLaMentionDeSaDate() {
+        let e = Entreprise()
+        for (date, attendue, autre) in [(jour(2026, 12, 31), MentionTVA.cgi, MentionTVA.cibs),
+                                        (jour(2027, 1, 1), MentionTVA.cibs, MentionTVA.cgi)] {
+            let f = Facture(type: .standard, client: nil)
+            f.dateEmission = date
+            f.estEmise = true
+            #expect(ContenuDocument(facture: f, entreprise: e).mentions.contains(attendue))
+            let xml = String(decoding: FacturXML.xml(facture: f, entreprise: e), as: UTF8.self)
+            #expect(xml.contains(attendue) && !xml.contains(autre))
+        }
     }
 }
 

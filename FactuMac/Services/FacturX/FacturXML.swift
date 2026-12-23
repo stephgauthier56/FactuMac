@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Choix propres à la franchise en base :
 /// - toutes les lignes (débours compris) sont en catégorie de TVA « E » (exonérée) au taux 0,
-///   avec le motif « VATEX-FR-FRANCHISE » et la mention de l'art. 293 B ;
+///   avec le motif « VATEX-FR-FRANCHISE » et la mention de la franchise en vigueur à la date d'émission (`MentionTVA`) ;
 /// - sans numéro de TVA, le SIREN est repris comme identifiant fiscal du vendeur (BT-32, schéma FC),
 ///   comme le prévoit la norme AFNOR XP Z12-012 (règle BR-E-02).
 enum FacturXML {
@@ -30,8 +30,7 @@ enum FacturXML {
         let t = f.totaux
         let lignes = f.lignesOrdonnees
         let estAvoir = f.type == .avoir
-        let mentionTVA = e.mentionTVA.trimmingCharacters(in: .whitespaces).isEmpty
-            ? "TVA non applicable, art. 293 B du CGI" : e.mentionTVA
+        let mentionTVA = e.mentionTVA(le: f.dateEmission)
 
         var x = XML()
         x.ouvrir("rsm:CrossIndustryInvoice", attributs: [
