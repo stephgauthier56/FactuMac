@@ -13,14 +13,14 @@ final class EtatStripe {
     private(set) var verificationEnCours = false
 
     @ObservationIgnored private(set) var service: any ServiceStripe = ClientStripe()
-    @ObservationIgnored private var coffre: any CoffreStripe = TrousseauStripe()
+    @ObservationIgnored private var coffre: any CoffreCles = Trousseau.stripe
     @ObservationIgnored private var base: BaseDonnees?
 
     init() {}
 
     var estConfigure: Bool { configuration != nil }
 
-    func charger(base: BaseDonnees, coffre: any CoffreStripe, service: any ServiceStripe) {
+    func charger(base: BaseDonnees, coffre: any CoffreCles, service: any ServiceStripe) {
         self.base = base
         self.coffre = coffre
         self.service = service

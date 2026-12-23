@@ -267,6 +267,6 @@ enum RegistreAchats {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         let base = "\(f.string(from: achat.date)) \(achat.fournisseur.isEmpty ? "achat" : achat.fournisseur)"
-        return base.replacingOccurrences(of: "/", with: "-") + ".pdf"
+        return base.nomFichierSur + ".pdf"
     }
 }

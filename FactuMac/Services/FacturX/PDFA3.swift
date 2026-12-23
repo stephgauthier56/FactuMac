@@ -243,12 +243,6 @@ enum PDFA3 {
         (0..<16).map { _ in String(format: "%02X", UInt8.random(in: 0...255)) }.joined()
     }
 
-    private static func xmlEchappe(_ s: String) -> String {
-        s.replacingOccurrences(of: "&", with: "&amp;")
-            .replacingOccurrences(of: "<", with: "&lt;")
-            .replacingOccurrences(of: ">", with: "&gt;")
-    }
-
     static func xmp(_ m: Metadonnees) -> String {
         let date = dateXMP(m.date)
         return """
@@ -261,18 +255,18 @@ enum PDFA3 {
         </rdf:Description>
         <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
         <dc:format>application/pdf</dc:format>
-        <dc:title><rdf:Alt><rdf:li xml:lang="x-default">\(xmlEchappe(m.titre))</rdf:li></rdf:Alt></dc:title>
-        <dc:creator><rdf:Seq><rdf:li>\(xmlEchappe(m.auteur))</rdf:li></rdf:Seq></dc:creator>
-        <dc:description><rdf:Alt><rdf:li xml:lang="x-default">\(xmlEchappe(m.sujet))</rdf:li></rdf:Alt></dc:description>
+        <dc:title><rdf:Alt><rdf:li xml:lang="x-default">\(m.titre.echappeXML)</rdf:li></rdf:Alt></dc:title>
+        <dc:creator><rdf:Seq><rdf:li>\(m.auteur.echappeXML)</rdf:li></rdf:Seq></dc:creator>
+        <dc:description><rdf:Alt><rdf:li xml:lang="x-default">\(m.sujet.echappeXML)</rdf:li></rdf:Alt></dc:description>
         </rdf:Description>
         <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
-        <xmp:CreatorTool>\(xmlEchappe(m.createur))</xmp:CreatorTool>
+        <xmp:CreatorTool>\(m.createur.echappeXML)</xmp:CreatorTool>
         <xmp:CreateDate>\(date)</xmp:CreateDate>
         <xmp:ModifyDate>\(date)</xmp:ModifyDate>
         <xmp:MetadataDate>\(date)</xmp:MetadataDate>
         </rdf:Description>
         <rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">
-        <pdf:Producer>\(xmlEchappe(m.producteur))</pdf:Producer>
+        <pdf:Producer>\(m.producteur.echappeXML)</pdf:Producer>
         </rdf:Description>
         \(m.xmpSupplementaire)
         </rdf:RDF>

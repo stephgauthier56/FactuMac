@@ -41,7 +41,7 @@ extension Facture {
     var resumeRelances: String? {
         let liste = relances
         guard let derniere = liste.last else { return nil }
-        let date = derniere.formatted(.dateTime.day().month())
+        let date = derniere.formatted(.dateTime.day().month().locale(Locale(identifier: "fr_FR")))
         return liste.count == 1 ? "relancée le \(date)" : "relancée \(liste.count) fois, le \(date)"
     }
 }

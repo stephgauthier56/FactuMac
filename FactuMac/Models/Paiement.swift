@@ -121,11 +121,20 @@ extension Facture {
     /// Ce que le client doit encore.
     var resteDu: Decimal {
         guard estEmise, type != .avoir else { return 0 }
-        return max(0, totaux.netAPayer - montantAvoirs - montantEncaisse)
+        return max(0, netApresAvoirs - montantEncaisse)
     }
 
     /// Facture émise (hors avoir) dont il reste quelque chose à encaisser.
     var estAEncaisser: Bool { estEmise && type != .avoir && resteDu > 0 }
+
+    /// Avoir émis : ce qui n'a pas encore été remboursé au client.
+    var resteARembourser: Decimal {
+        guard estEmise, type == .avoir else { return 0 }
+        return max(0, totaux.netAPayer + montantEncaisse)
+    }
+
+    /// Ce qui reste facturé une fois les avoirs émis déduits.
+    var netApresAvoirs: Decimal { totaux.netAPayer - montantAvoirs }
 
     /// Factures à encaisser, de l'échéance la plus proche à la plus lointaine.
     static func aEncaisser(_ factures: [Facture]) -> [Facture] {
@@ -144,12 +153,13 @@ extension Facture {
 /// Enregistrement des encaissements.
 enum Encaissement {
     enum Erreur: LocalizedError {
-        case montantInvalide, factureNonEmise, depasse(Decimal)
+        case montantInvalide, factureNonEmise, depasse(Decimal), depasseAvoir(Decimal)
         var errorDescription: String? {
             switch self {
             case .montantInvalide: "Le montant doit être positif."
             case .factureNonEmise: "Seule une facture émise peut recevoir un paiement."
             case .depasse(let reste): "Le montant dépasse le reste dû (\(Montant.texte(reste)))."
+            case .depasseAvoir(let reste): "Le montant dépasse ce qui reste à rembourser (\(Montant.texte(reste)))."
             }
         }
     }
@@ -162,8 +172,7 @@ enum Encaissement {
         let p: Paiement
         if facture.type == .avoir {
             // Remboursement au client : recette négative.
-            let restant = facture.totaux.netAPayer + facture.montantEncaisse
-            guard montant <= restant else { throw Erreur.depasse(restant) }
+            guard montant <= facture.resteARembourser else { throw Erreur.depasseAvoir(facture.resteARembourser) }
             p = Paiement(facture: facture, date: date, montant: -montant, mode: mode, reference: reference)
         } else {
             guard montant <= facture.resteDu else { throw Erreur.depasse(facture.resteDu) }

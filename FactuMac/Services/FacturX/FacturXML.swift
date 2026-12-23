@@ -350,27 +350,8 @@ private struct XML {
 
     private var retrait: String { String(repeating: "  ", count: pile.count) }
 
-    static func echapper(_ s: String) -> String {
-        var r = ""
-        for c in s.unicodeScalars {
-            switch c {
-            case "&": r += "&amp;"
-            case "<": r += "&lt;"
-            case ">": r += "&gt;"
-            case "\"": r += "&quot;"
-            case "'": r += "&apos;"
-            case "\n", "\t": r.unicodeScalars.append(c)
-            default:
-                // Caractères de contrôle interdits en XML 1.0.
-                if c.value < 0x20 || c.value == 0xFFFE || c.value == 0xFFFF { continue }
-                r.unicodeScalars.append(c)
-            }
-        }
-        return r
-    }
-
     private static func attributs(_ a: [(String, String)]) -> String {
-        a.map { " \($0.0)=\"\(echapper($0.1))\"" }.joined()
+        a.map { " \($0.0)=\"\($0.1.echappeXML)\"" }.joined()
     }
 
     mutating func ouvrir(_ nom: String, attributs a: [(String, String)] = []) {
@@ -384,7 +365,7 @@ private struct XML {
     }
 
     mutating func element(_ nom: String, _ valeur: String, attributs a: [(String, String)] = []) {
-        texte += "\(retrait)<\(nom)\(Self.attributs(a))>\(Self.echapper(valeur))</\(nom)>\n"
+        texte += "\(retrait)<\(nom)\(Self.attributs(a))>\(valeur.echappeXML)</\(nom)>\n"
     }
 
     mutating func date(_ nom: String, _ d: Date) {

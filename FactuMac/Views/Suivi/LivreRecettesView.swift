@@ -103,11 +103,7 @@ struct LivreRecettesView: View {
                       defaultFilename: "Livre de recettes \(annee).csv") { _ in }
         .fileExporter(isPresented: $exportPDF, document: FichierPDF(donnees: exportPDF ? livre.pdf(entreprise: .courante(contexte)) : Data()),
                       contentType: .pdf, defaultFilename: "Livre de recettes \(annee).pdf") { _ in }
-        .alert("Export impossible", isPresented: Binding(get: { erreurDossier != nil }, set: { if !$0 { erreurDossier = nil } })) {
-            Button("OK") { erreurDossier = nil }
-        } message: {
-            Text(erreurDossier ?? "")
-        }
+        .alerteErreur("Export impossible", message: $erreurDossier)
     }
 
     /// Choix d'un dossier, puis création de « Dossier comptable AAAA » dedans,
@@ -143,6 +139,6 @@ struct FichierTexte: FileDocument {
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         // BOM UTF-8 : Excel reconnaît ainsi les accents.
-        FileWrapper(regularFileWithContents: Data([0xEF, 0xBB, 0xBF]) + Data(texte.utf8))
+        FileWrapper(regularFileWithContents: CSV.donnees(texte))
     }
 }

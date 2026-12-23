@@ -65,27 +65,21 @@ struct LivreRecettes {
     func totauxMensuels(calendrier: Calendar = .current) -> [Soustotal] { totaux(.mensuelle, calendrier: calendrier) }
     func totauxTrimestriels(calendrier: Calendar = .current) -> [Soustotal] { totaux(.trimestrielle, calendrier: calendrier) }
 
-    // MARK: Export CSV (séparateur « ; », virgule décimale : s'ouvre directement dans Numbers ou Excel)
+    // MARK: Export CSV
 
     func csv() -> String {
-        func champ(_ s: String) -> String {
-            s.contains(";") || s.contains("\"") || s.contains("\n") ? "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : s
-        }
-        func nombre(_ d: Decimal) -> String {
-            Montant.arrondi(d).formatted(.number.precision(.fractionLength(2)).grouping(.never).locale(Locale(identifier: "fr_FR")))
-        }
         let detail = distingueActivites
         func parts(_ v: VentilationCA) -> String {
-            detail ? ";" + CategorieActivite.allCases.map { nombre(v[$0]) }.joined(separator: ";") : ""
+            detail ? ";" + CategorieActivite.allCases.map { CSV.nombre(v[$0]) }.joined(separator: ";") : ""
         }
         var lignes = ["Date d'encaissement;Client;Nature;Recette;Débours (hors recettes);Mode de règlement;Référence"
                       + (detail ? ";" + CategorieActivite.allCases.map { "Dont \($0.libelleCourt)" }.joined(separator: ";") : "")]
         for e in ecritures {
-            lignes.append([ContenuDocument.date(e.date), champ(e.client), e.nature, nombre(e.recette), nombre(e.debours),
-                           e.mode, champ(e.reference)].joined(separator: ";") + parts(e.ventilation))
+            lignes.append([ContenuDocument.date(e.date), CSV.champ(e.client), e.nature, CSV.nombre(e.recette), CSV.nombre(e.debours),
+                           e.mode, CSV.champ(e.reference)].joined(separator: ";") + parts(e.ventilation))
         }
-        lignes.append(";;Total \(annee);\(nombre(total));\(nombre(totalDebours));;" + parts(ventilation))
-        return lignes.joined(separator: "\r\n") + "\r\n"
+        lignes.append(";;Total \(annee);\(CSV.nombre(total));\(CSV.nombre(totalDebours));;" + parts(ventilation))
+        return CSV.texte(lignes)
     }
 
     // MARK: Export PDF

@@ -64,11 +64,7 @@ struct ImportReleveView: View {
         .fileImporter(isPresented: $choixFichier, allowedContentTypes: Self.types) { resultat in
             if case .success(let url) = resultat { lire(url) }
         }
-        .alert("Relevé non importé", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(erreur ?? "")
-        }
+        .alerteErreur("Relevé non importé", message: $erreur)
     }
 
     private var retenues: [Ligne] { lignes.filter { $0.retenue && $0.estPointable } }
@@ -120,7 +116,7 @@ struct ImportReleveView: View {
 
     @ViewBuilder private var propositions: some View {
         let aEncaisser = Facture.aEncaisser(factures)
-        Text("\(nomFichier) : \(lignes.count) somme\(lignes.count > 1 ? "s" : "") reçue\(lignes.count > 1 ? "s" : ""). Seules les lignes cochées seront pointées ; vérifie celles marquées « À vérifier ».")
+        Text("\(nomFichier) : \(lignes.count) somme\(lignes.count > 1 ? "s" : "") reçue\(lignes.count > 1 ? "s" : ""). Seules les lignes cochées seront pointées ; vérifiez celles marquées « À vérifier ».")
             .font(.callout)
             .foregroundStyle(.secondary)
         List($lignes) { $ligne in

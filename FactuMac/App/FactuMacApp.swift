@@ -8,6 +8,7 @@ struct FactuMacApp: App {
     /// Lancé avec l'argument `-demo`, l'app ouvre la base « Démo » (créée au besoin).
     @State private var bases: GestionBases
     @State private var sauvegardes: Sauvegardes
+    @State private var maj = MiseAJour()
 
     init() {
         if CommandLine.arguments.contains("-verifier-lancement") { exit(0) }
@@ -15,13 +16,29 @@ struct FactuMacApp: App {
         do {
             b = try GestionBases(ouvrirDemo: CommandLine.arguments.contains("-demo"))
         } catch {
-            fatalError("Impossible d'ouvrir la base de données : \(error)")
+            Self.quitterSansBase(error)
         }
         _bases = State(initialValue: b)
         _sauvegardes = State(initialValue: Sauvegardes(bases: b))
     }
 
-    @State private var maj = MiseAJour()
+    /// Aucune base ne s'ouvre : l'explique et quitte, plutôt que de planter à chaque lancement.
+    private static func quitterSansBase(_ erreur: Error) -> Never {
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSApplication.shared.activate()
+        let alerte = NSAlert()
+        alerte.alertStyle = .critical
+        alerte.messageText = "FactuMac ne peut pas s'ouvrir"
+        alerte.informativeText = erreur.localizedDescription
+        alerte.addButton(withTitle: "Quitter")
+        if case GestionBases.Erreur.ouvertureImpossible(_, let fichier, _) = erreur {
+            alerte.addButton(withTitle: "Afficher le fichier dans le Finder")
+            if alerte.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.activateFileViewerSelecting([fichier]) }
+        } else {
+            alerte.runModal()
+        }
+        exit(1)
+    }
 
     var body: some Scene {
         WindowGroup {

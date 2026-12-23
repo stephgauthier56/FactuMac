@@ -224,8 +224,7 @@ enum Transmission {
         if let pdf {
             a.justificatif = pdf
             let nom = [recue.fournisseur, recue.numero].filter { !$0.isEmpty }.joined(separator: " ")
-            a.nomJustificatif = (nom.isEmpty ? "Facture Super PDP \(recue.id)" : nom)
-                .replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-") + ".pdf"
+            a.nomJustificatif = (nom.isEmpty ? "Facture Super PDP \(recue.id)" : nom).nomFichierSur + ".pdf"
         }
         return a
     }

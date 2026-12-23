@@ -137,7 +137,7 @@ private struct TableauURSSAF: View {
                         .help("Les périodes antérieures ne seront plus proposées à la déclaration")
                     }
                     if !parametres.verifie {
-                        Label("Taux \(annee) repris de l'année précédente : à vérifier", systemImage: "exclamationmark.triangle")
+                        Label("Taux \(String(annee)) repris de l'année précédente : à vérifier", systemImage: "exclamationmark.triangle")
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
@@ -218,30 +218,6 @@ private struct TableauURSSAF: View {
 
     private func pourcent(_ d: Decimal) -> String {
         d.formatted(.number.locale(Locale(identifier: "fr_FR"))) + " %"
-    }
-}
-
-private struct Jauge: View {
-    let titre: String
-    let valeur: Decimal
-    let seuil: Decimal
-
-    private var ratio: Double {
-        guard seuil > 0 else { return 0 }
-        return min(1, NSDecimalNumber(decimal: valeur / seuil).doubleValue)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(titre)
-                Spacer()
-                Text("\(Int(ratio * 100)) % de \(Montant.texte(seuil))").monospacedDigit().foregroundStyle(.secondary)
-            }
-            .font(.caption)
-            ProgressView(value: ratio)
-                .tint(ratio >= 1 ? .red : ratio >= 0.85 ? .orange : .accentColor)
-        }
     }
 }
 

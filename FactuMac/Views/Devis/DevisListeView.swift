@@ -25,7 +25,7 @@ struct DevisListeView: View {
     @State private var recherche = ""
     @State private var aSupprimer: [Devis] = []
     @State private var filtre: Filtre = .tous
-    @State private var erreur: AlerteErreur?
+    @State private var erreur: String?
 
     private var filtres: [Devis] {
         let t = recherche.trimmingCharacters(in: .whitespaces)
@@ -130,11 +130,7 @@ struct DevisListeView: View {
                     aSupprimer = []
                 }
             }
-            .alert("Action impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-                Button("OK") {}
-            } message: {
-                Text(erreur?.message ?? "")
-            }
+            .alerteErreur("Action impossible", message: $erreur)
         }
     }
 
@@ -142,7 +138,7 @@ struct DevisListeView: View {
         do {
             try Emission.finaliser(d, entreprise: .courante(contexte), contexte: contexte)
         } catch {
-            erreur = AlerteErreur(message: error.localizedDescription)
+            erreur = error.localizedDescription
         }
     }
 
@@ -150,7 +146,7 @@ struct DevisListeView: View {
         do {
             try EnvoiCourriel.envoyer(devis: d, entreprise: .courante(contexte))
         } catch {
-            erreur = AlerteErreur(message: error.localizedDescription)
+            erreur = error.localizedDescription
         }
     }
 
@@ -160,7 +156,7 @@ struct DevisListeView: View {
     }
 
     private func nouveau() {
-        if UserDefaults.standard.object(forKey: Preferences.modeDebutant) as? Bool ?? true {
+        if Preferences.estDebutant {
             navigation.nouveauDevisGuide(contexte: contexte)
         } else {
             navigation.devisOuvert = Creation.devis(contexte: contexte)
@@ -173,12 +169,7 @@ struct StatutDevisBadge: View {
     var expire = false
 
     var body: some View {
-        Text(expire ? "Expiré" : statut.libelle)
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(couleur.opacity(0.15), in: Capsule())
-            .foregroundStyle(couleur)
+        Pastille(texte: expire ? "Expiré" : statut.libelle, couleur: couleur)
     }
 
     private var couleur: Color {

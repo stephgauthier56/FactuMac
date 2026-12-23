@@ -6,19 +6,23 @@ import UniformTypeIdentifiers
 struct ApercuPDF: NSViewRepresentable {
     let donnees: Data
 
+    /// Retient le PDF affiché, pour ne le recharger que s'il change.
+    final class Coordinator { var donnees: Data? }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeNSView(context: Context) -> PDFView {
         let vue = PDFView()
         vue.autoScales = true
         vue.displayMode = .singlePageContinuous
         vue.backgroundColor = .windowBackgroundColor
-        vue.document = PDFDocument(data: donnees)
         return vue
     }
 
     func updateNSView(_ vue: PDFView, context: Context) {
-        if vue.document?.dataRepresentation() != donnees {
-            vue.document = PDFDocument(data: donnees)
-        }
+        guard context.coordinator.donnees != donnees else { return }
+        context.coordinator.donnees = donnees
+        vue.document = PDFDocument(data: donnees)
     }
 }
 
@@ -60,10 +64,4 @@ struct FeuilleApercu: View {
         .fileExporter(isPresented: $export, document: FichierPDF(donnees: donnees), contentType: .pdf,
                       defaultFilename: nomFichier) { _ in }
     }
-}
-
-/// Affichage d'une liste de problèmes bloquant l'émission.
-struct AlerteErreur: Identifiable {
-    let id = UUID()
-    let message: String
 }

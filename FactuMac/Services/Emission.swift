@@ -96,6 +96,9 @@ enum Validation {
             if f.totaux.netAPayer < 0 { p.append("Les acomptes dépassent le total : le reste à payer est négatif.") }
         case .avoir:
             if f.referenceOrigine.isEmpty { p.append("Un avoir doit indiquer la facture qu'il corrige.") }
+            if let origine = f.factureOrigine, f.totaux.netAPayer > origine.netApresAvoirs {
+                p.append("L'avoir dépasse ce qui reste facturé sur \(origine.numero ?? "la facture") (\(Montant.texte(origine.netApresAvoirs))).")
+            }
         case .standard:
             break
         }

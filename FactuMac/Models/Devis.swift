@@ -62,9 +62,9 @@ final class Devis {
         statut == .envoye && Calendar.current.startOfDay(for: jour) > Calendar.current.startOfDay(for: dateFinValidite)
     }
 
-    /// Acomptes déjà émis pour ce devis.
+    /// Acomptes émis pour ce devis et encore dus ou payés : un acompte annulé en entier par un avoir n'est plus à déduire.
     var facturesAcompteEmises: [Facture] {
-        factures.filter { $0.type == .acompte && $0.estEmise }
+        factures.filter { $0.type == .acompte && $0.estEmise && $0.netApresAvoirs > 0 }
             .sorted { ($0.numero ?? "") < ($1.numero ?? "") }
     }
 
