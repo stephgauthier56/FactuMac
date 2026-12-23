@@ -117,6 +117,9 @@ struct FacturesListeView: View {
                         }
                     }
                     Button("Dupliquer") { navigation.factureOuverte = Conversion.dupliquer(f, contexte: contexte) }
+                    if f.type == .standard {
+                        Button("Rendre récurrente…") { navigation.ouvrir(Recurrences.depuis(f, contexte: contexte)) }
+                    }
                     if f.estEmise && f.resteDu > 0 {
                         Button("Encaisser…") { saisie = f }
                     }

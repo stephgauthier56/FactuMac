@@ -52,6 +52,8 @@ final class Ligne {
 
     var devis: Devis?
     var facture: Facture?
+    /// Modèle de facture récurrente auquel la ligne appartient.
+    var recurrence: FactureRecurrente?
 
     init(type: TypeLigne = .prestation, designation: String = "", quantite: Decimal = 1, prixUnitaire: Decimal = 0, ordre: Int = 0) {
         self.typeRaw = type.rawValue

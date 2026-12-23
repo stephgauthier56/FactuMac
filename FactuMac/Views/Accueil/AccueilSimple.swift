@@ -147,7 +147,7 @@ struct AccueilSimple: View {
         case .relance(let f):
             let n = jours(depuis: f.dateEcheance)
             return Description(titre: "Relancer \(f.nomClient)",
-                               detail: "Facture \(f.numero ?? "") de \(Montant.texte(f.resteDu)), attendue depuis \(n) jour\(n > 1 ? "s" : "")",
+                               detail: "Facture \(f.numero ?? "") de \(Montant.texte(f.resteDu)), attendue depuis \(n) jour\(n > 1 ? "s" : "")" + (f.resumeRelances.map { ", \($0)" } ?? ""),
                                action: "Préparer l'e-mail de relance", symbole: "clock.badge.exclamationmark", couleur: .orange)
         case .urssaf(let p, let retard):
             return Description(titre: "Déclarer ton chiffre d'affaires à l'URSSAF",
@@ -161,6 +161,10 @@ struct AccueilSimple: View {
             return Description(titre: "Facturer \(d.nomClient)",
                                detail: "Devis \(d.numero ?? "") accepté, \(Montant.texte(d.totaux.total))",
                                action: "Faire la facture", symbole: "checkmark.seal", couleur: .green)
+        case .brouillonFacture(let f) where f.recurrence != nil:
+            return Description(titre: "Vérifier la facture récurrente de \(f.nomClient)",
+                               detail: "\(f.objet.isEmpty ? "" : f.objet + " · ")\(Montant.texte(f.totaux.netAPayer)), prête à émettre",
+                               action: "Vérifier et émettre", symbole: "arrow.triangle.2.circlepath", couleur: .blue)
         case .brouillonFacture(let f):
             return Description(titre: "Terminer ta facture pour \(f.nomClient)",
                                detail: f.objet.isEmpty ? "Brouillon commencé le \(f.dateCreation.formatted(date: .abbreviated, time: .omitted))" : f.objet,
@@ -223,12 +227,15 @@ struct ChoixEncaissementView: View {
     @Query(filter: #Predicate<Facture> { $0.estEmise }) private var factures: [Facture]
     @Environment(\.dismiss) private var fermer
     @State private var choisie: Facture?
+    @State private var releve = false
 
     private var aEncaisser: [Facture] { Facture.aEncaisser(factures) }
 
     var body: some View {
         if let choisie {
             SaisiePaiementView(facture: choisie)
+        } else if releve {
+            ImportReleveView()
         } else {
             VStack(alignment: .leading, spacing: 18) {
                 QuestionAssistant(question: "Qui t'a payé ?", aide: "Choisis la facture réglée.")
@@ -246,6 +253,9 @@ struct ChoixEncaissementView: View {
                     }
                 }
                 HStack {
+                    Button("Importer un relevé de ma banque…") { releve = true }
+                        .disabled(aEncaisser.isEmpty)
+                        .help("FactuMac retrouve les virements reçus et les factures qu'ils règlent")
                     Spacer()
                     Button("Annuler") { fermer() }.keyboardShortcut(.cancelAction)
                 }

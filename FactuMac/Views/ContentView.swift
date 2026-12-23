@@ -3,7 +3,7 @@ import SwiftData
 
 enum Rubrique: String, CaseIterable, Identifiable, Hashable {
     // Nouvelles rubriques à la fin : ⌘1 à ⌘9 gardent leur sens.
-    case accueil, clients, catalogue, devis, factures, paiements, livreRecettes, urssaf, entreprise, achats
+    case accueil, clients, catalogue, devis, factures, paiements, livreRecettes, urssaf, entreprise, achats, recurrences
 
     var id: Self { self }
 
@@ -19,6 +19,7 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
         case .urssaf: "Déclaration URSSAF"
         case .entreprise: "Mon entreprise"
         case .achats: "Registre des achats"
+        case .recurrences: "Factures récurrentes"
         }
     }
 
@@ -34,6 +35,7 @@ enum Rubrique: String, CaseIterable, Identifiable, Hashable {
         case .urssaf: "building.columns"
         case .entreprise: "briefcase"
         case .achats: "cart"
+        case .recurrences: "arrow.triangle.2.circlepath"
         }
     }
 
@@ -52,6 +54,7 @@ final class Navigation {
     var rubrique: Rubrique? = .accueil
     var devisOuvert: Devis?
     var factureOuverte: Facture?
+    var recurrenceOuverte: FactureRecurrente?
 
     func ouvrir(_ facture: Facture) {
         rubrique = .factures
@@ -61,6 +64,11 @@ final class Navigation {
     func ouvrir(_ devis: Devis) {
         rubrique = .devis
         devisOuvert = devis
+    }
+
+    func ouvrir(_ recurrence: FactureRecurrente) {
+        rubrique = .recurrences
+        recurrenceOuverte = recurrence
     }
 
     /// Parcours pas à pas en cours (mode débutant) ; la barre latérale est masquée pendant ce temps.
@@ -139,6 +147,10 @@ struct ContentView: View {
     @Environment(\.modelContext) private var contexte
     @Query(filter: #Predicate<Facture> { $0.estEmise }) private var facturesEmises: [Facture]
     @Query(filter: #Predicate<Devis> { $0.statutRaw == "envoye" }) private var devisEnvoyes: [Devis]
+    @Query(filter: #Predicate<FactureRecurrente> { $0.active }) private var recurrencesActives: [FactureRecurrente]
+    @Query private var entreprises: [Entreprise]
+    @AppStorage(Rappels.preference) private var rappelsActifs = false
+    @State private var erreurRecurrences: String?
 
     /// Pastilles de la barre latérale : factures à encaisser, devis en attente de réponse.
     private struct Pastilles {
@@ -158,6 +170,25 @@ struct ContentView: View {
         Pastilles(paiements: facturesEmises.filter(\.estAEncaisser).count, devis: devisEnvoyes.count)
     }
 
+    /// Rappels à programmer dans macOS ; recalculés dès qu'une facture est payée, relancée ou émise.
+    /// Pas pour une base de démonstration : ses factures sont fictives.
+    private var rappels: PlanRappels {
+        guard rappelsActifs else { return PlanRappels(actifs: false, liste: []) }
+        guard !bases.courante.estDemo else { return PlanRappels(actifs: true, liste: []) }
+        return PlanRappels(actifs: true, liste: Rappels.plan(factures: facturesEmises, recurrences: recurrencesActives,
+                                                             regles: ReglesRelance(entreprises.first), base: bases.courante.id))
+    }
+
+    private struct PlanRappels: Equatable {
+        let actifs: Bool
+        let liste: [Rappel]
+    }
+
+    private func preparerRecurrences() {
+        do { try Recurrences.preparer(contexte: contexte) }
+        catch { erreurRecurrences = error.localizedDescription }
+    }
+
     /// Couleur des libellés choisie pour la base ouverte, sinon couleurs du système.
     private var couleurLibelles: Color? { Color(hex: bases.courante.couleur) }
 
@@ -170,7 +201,7 @@ struct ContentView: View {
             List(selection: $navigation.rubrique) {
                 ligne(.accueil, pastilles)
                 Section("Ventes") {
-                    ForEach([Rubrique.clients, .catalogue, .devis, .factures]) { ligne($0, pastilles) }
+                    ForEach([Rubrique.clients, .catalogue, .devis, .factures, .recurrences]) { ligne($0, pastilles) }
                 }
                 Section("Suivi") {
                     ForEach([Rubrique.paiements, .achats, .livreRecettes, .urssaf]) { ligne($0, pastilles) }
@@ -225,7 +256,12 @@ struct ContentView: View {
         .environment(stripe)
         .environment(superpdp)
         .focusedSceneValue(\.navigation, navigation)
+        .task(id: rappels) {
+            let plan = rappels
+            if plan.actifs { await Rappels.programmer(plan.liste, base: bases.courante.id, bases: bases.bases.map(\.id)) }
+        }
         .task {
+            preparerRecurrences()
             // Paiements par carte reçus depuis la dernière ouverture.
             stripe.charger(base: bases.courante, coffre: coffreStripe, service: serviceStripe)
             superpdp.charger(base: bases.courante, coffre: coffreSuperPDP, service: serviceSuperPDP)
@@ -235,10 +271,16 @@ struct ContentView: View {
             await superpdp.synchroniser(contexte: contexte)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            preparerRecurrences()
             Task {
                 await stripe.synchroniser(contexte: contexte, forcer: false)
                 await superpdp.synchroniser(contexte: contexte, forcer: false)
             }
+        }
+        .alert("Factures récurrentes", isPresented: Binding(get: { erreurRecurrences != nil }, set: { if !$0 { erreurRecurrences = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(erreurRecurrences ?? "")
         }
         .alert("Paiements par carte", isPresented: Binding(
             get: { !stripe.avertissements.isEmpty }, set: { if !$0 { stripe.avertissements = [] } }
@@ -280,6 +322,8 @@ struct ContentView: View {
                 EntrepriseView()
             case .achats?:
                 AchatsView()
+            case .recurrences?:
+                RecurrencesView()
             case nil:
                 ContentUnavailableView("Choisissez une rubrique", systemImage: "sidebar.left")
             }

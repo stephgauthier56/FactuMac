@@ -43,6 +43,12 @@ private struct FactureEditeur: View {
                             .buttonStyle(.link)
                     }
                 }
+                if let r = facture.recurrence {
+                    LabeledContent("Préparée par") {
+                        Button("Facture récurrente") { navigation.ouvrir(r) }
+                            .buttonStyle(.link)
+                    }
+                }
                 if facture.type == .avoir {
                     LabeledContent("Facture corrigée", value: facture.referenceOrigine)
                 }
@@ -231,6 +237,10 @@ private struct FactureEmise: View {
                 }
                 .monospacedDigit()
 
+                if facture.type != .avoir && (facture.statutReglement() == .enRetard || !facture.relances.isEmpty) {
+                    SectionRelances(facture: facture, erreur: $erreur)
+                }
+
                 if facture.type != .avoir && (stripe?.estConfigure == true || !facture.lienPaiementURL.isEmpty) {
                     SectionPaiementCarte(facture: facture, erreur: $erreur)
                 }
@@ -261,6 +271,10 @@ private struct FactureEmise: View {
                     Button("Dupliquer en nouvelle facture") {
                         navigation.factureOuverte = Conversion.dupliquer(facture, contexte: contexte)
                     }
+                    if facture.type == .standard {
+                        Button("Rendre récurrente…") { navigation.ouvrir(Recurrences.depuis(facture, contexte: contexte)) }
+                            .help("Prépare le même brouillon tous les mois, tous les ans…")
+                    }
                 } footer: {
                     Text("Une facture émise ne se modifie pas. Pour corriger une erreur, créez un avoir puis une nouvelle facture.")
                 }
@@ -290,6 +304,47 @@ private struct FactureEmise: View {
         } message: {
             Text("L'encaissement reste au livre de recettes ; une écriture de même montant, en négatif, datée d'aujourd'hui, l'annule.")
         }
+    }
+}
+
+// MARK: - Relances
+
+private struct SectionRelances: View {
+    let facture: Facture
+    @Binding var erreur: AlerteErreur?
+    @Environment(\.modelContext) private var contexte
+    @Query private var entreprises: [Entreprise]
+
+    var body: some View {
+        let relances = facture.relances
+        Section {
+            ForEach(Array(relances.enumerated()), id: \.offset) { i, date in
+                LabeledContent("Relance \(i + 1)", value: date.formatted(date: .long, time: .omitted))
+            }
+            if let prochaine = facture.prochaineRelance(ReglesRelance(entreprises.first)) {
+                LabeledContent("Prochaine relance", value: prochaine <= Date() ? "À faire" : prochaine.formatted(date: .long, time: .omitted))
+                Button("Relancer par e-mail…") {
+                    do { try EnvoiCourriel.relancer(facture: facture, entreprise: .courante(contexte)) }
+                    catch { erreur = AlerteErreur(message: error.localizedDescription) }
+                }
+                .disabled(facture.pdf == nil)
+                Button("Noter une relance faite autrement") { noter(relances + [Date()]) }
+                    .help("Par téléphone ou par courrier, par exemple")
+            }
+            if !relances.isEmpty {
+                Button("Retirer la dernière relance") { noter(relances.dropLast()) }
+                    .help("Si l'e-mail n'a finalement pas été envoyé")
+            }
+        } header: {
+            Text("Relances")
+        } footer: {
+            Text("La relance est notée dès que l'e-mail s'ouvre dans Mail. Le rythme se règle dans Mon entreprise.")
+        }
+    }
+
+    private func noter(_ dates: [Date]) {
+        facture.relances = dates
+        do { try contexte.save() } catch { erreur = AlerteErreur(message: error.localizedDescription) }
     }
 }
 

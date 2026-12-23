@@ -30,6 +30,8 @@ final class Paiement {
     var partServiceBIC: Decimal = 0
     var modeRaw: String = ModePaiement.virement.rawValue
     var reference: String = ""
+    /// Opération du relevé bancaire d'où vient l'encaissement (voir `OperationBancaire.identifiant`) ; vide s'il est saisi à la main.
+    var identifiantBancaire: String = ""
     var dateSaisie: Date = Date()
     /// Écriture qui annule un paiement saisi par erreur.
     var estAnnulation: Bool = false
@@ -154,7 +156,7 @@ enum Encaissement {
 
     @discardableResult
     static func enregistrer(_ montant: Decimal, sur facture: Facture, le date: Date, mode: ModePaiement,
-                            reference: String = "", contexte: ModelContext) throws -> Paiement {
+                            reference: String = "", identifiantBancaire: String = "", contexte: ModelContext) throws -> Paiement {
         guard facture.estEmise else { throw Erreur.factureNonEmise }
         guard montant > 0 else { throw Erreur.montantInvalide }
         let p: Paiement
@@ -167,6 +169,7 @@ enum Encaissement {
             guard montant <= facture.resteDu else { throw Erreur.depasse(facture.resteDu) }
             p = Paiement(facture: facture, date: date, montant: montant, mode: mode, reference: reference)
         }
+        p.identifiantBancaire = identifiantBancaire
         contexte.insert(p)
         try contexte.save()
         return p
