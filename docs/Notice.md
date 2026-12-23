@@ -154,7 +154,7 @@ Rubrique **Factures**, bouton **+** : pour une prestation sans devis. Renseignez
 
 ## Corriger une facture émise : l'avoir
 
-Ouvrez la facture émise puis **Créer un avoir**. L'avoir reprend toutes les lignes ; réduisez-les pour un avoir partiel, puis émettez-le. Il porte la référence de la facture corrigée et un numéro de la même série. Le montant de l'avoir est déduit de ce que le client doit. Si la facture était déjà payée, enregistrez le remboursement sur l'avoir (voir *Paiements*).
+Ouvrez la facture émise puis **Créer un avoir**. L'avoir reprend toutes les lignes ; réduisez-les pour un avoir partiel, puis émettez-le. FactuMac refuse un avoir supérieur à ce qui reste facturé. Un acompte annulé par un avoir n'est plus déduit de la facture de solde. Il porte la référence de la facture corrigée et un numéro de la même série. Le montant de l'avoir est déduit de ce que le client doit. Si la facture était déjà payée, enregistrez le remboursement sur l'avoir (voir *Paiements*).
 
 ## Format Factur-X
 
@@ -363,6 +363,7 @@ FactuMac sauvegarde automatiquement toutes vos bases (sauf celles de démonstrat
 - **À faire une fois : choisir le dossier.** Cliquez sur **Choisir…** et prenez un dossier dans iCloud Drive. Sans ce choix, les sauvegardes restent sur ce Mac et seraient perdues avec lui.
 - **Sauvegarder maintenant** (menu **Base**, ⌥⌘S) en fait une tout de suite.
 - **Restaurer une sauvegarde…** (menu **Base**) ajoute la sauvegarde comme une nouvelle base. Vos bases actuelles ne sont pas modifiées.
+- **Mise à jour de FactuMac.** Quand une nouvelle version doit convertir votre base, elle en garde d'abord une copie, « FactuMac Principale avant mise à jour… », dans le dossier de sauvegarde interne de l'app. Cette copie n'est jamais effacée automatiquement et se restaure comme les autres.
 
 Les données sont enregistrées dans le dossier de l'application (un fichier par base, plus le registre `FactuMac-bases.json`) :
 

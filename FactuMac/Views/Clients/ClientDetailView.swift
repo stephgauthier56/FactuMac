@@ -98,7 +98,7 @@ struct ClientDetailView: View {
                         if simple { navigation.nouveauDevisGuide(pour: client, contexte: contexte) }
                         else { navigation.ouvrir(Creation.devis(pour: client, contexte: contexte)) }
                     }
-                        .buttonStyle(.link)
+                    .buttonStyle(.link)
                 }
             }
 
@@ -127,7 +127,7 @@ struct ClientDetailView: View {
                         if simple { navigation.nouvelleFactureGuidee(pour: client, contexte: contexte) }
                         else { navigation.ouvrir(Creation.facture(pour: client, contexte: contexte)) }
                     }
-                        .buttonStyle(.link)
+                    .buttonStyle(.link)
                 }
             }
 
