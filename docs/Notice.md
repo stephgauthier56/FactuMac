@@ -1,7 +1,7 @@
 ---
 title: "FactuMac 1.5 — Notice d'utilisation"
 subtitle: "Facturation d'une micro-entreprise (BNC, BIC ou mixte), franchise de TVA"
-date: "Version 1.5.0 (Release Candidate), décembre 2026"
+date: "Version 1.5.0, décembre 2026"
 lang: fr
 ---
 
@@ -19,7 +19,7 @@ Gardez une copie de vos factures PDF et choisissez un dossier de sauvegarde (voi
 
 **Configuration requise :** macOS 15 (Sequoia) ou plus récent, Mac Apple Silicon ou Intel.
 
-1. Ouvrez le fichier `FactuMac-1.0.0.dmg`.
+1. Ouvrez le fichier `FactuMac-1.5.0.dmg`.
 2. Glissez **FactuMac** sur le dossier **Applications**.
 3. Éjectez le disque FactuMac.
 
