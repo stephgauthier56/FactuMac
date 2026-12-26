@@ -2,13 +2,14 @@ import Foundation
 import SwiftData
 
 /// Données fictives d'une base de démonstration : entreprise, clients, catalogue,
-/// devis accepté, acompte et solde émis, encaissements.
+/// devis accepté, acompte et solde émis, encaissements. Les SIRET sont inventés (clé valide, SIREN en 999) :
+/// ne jamais y mettre celui d'une vraie entreprise.
 @MainActor
 enum DonneesDemo {
     static func remplir(_ contexte: ModelContext) {
         let e = Entreprise.courante(contexte)
         e.nom = "Camille Exemple"
-        e.siret = "73282932000074"
+        e.siret = "99910204900015"
         e.adresse = "1 rue de la Paix"
         e.codePostal = "56000"
         e.ville = "Vannes"
@@ -19,7 +20,7 @@ enum DonneesDemo {
         let boulangerie = Client()
         boulangerie.raisonSociale = "Boulangerie Exemple"
         boulangerie.nomContact = "Julie Exemple"
-        boulangerie.siret = "55203253400646"
+        boulangerie.siret = "99920317700004"
         boulangerie.adresse = "2 place du Marché"
         boulangerie.codePostal = "56000"
         boulangerie.ville = "Vannes"
